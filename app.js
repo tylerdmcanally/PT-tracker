@@ -30,6 +30,10 @@ const LEG_PRESS_VARIATION_IDS=new Set([
  'seatedLegPress','unspecifiedLegPress','lyingLegPress','uprightLegPress',
  'plateLoadedLegPress','selectorizedLegPress','otherLegPress'
 ]);
+const LEG_CURL_VARIATION_IDS=new Set([
+ 'seatedLegCurl','otherSeatedLegCurl','lyingLegCurl','standingLegCurl'
+]);
+const ASSISTED_DIP_VARIATION_IDS=new Set(['assistedChestDip','otherAssistedDipMachine']);
 
 const EXERCISE_NAME_IDS={
  'Deadlift':'deadlift','Trap-bar deadlift':'deadlift',
@@ -41,6 +45,7 @@ const EXERCISE_NAME_IDS={
  'Run / walk intervals':'runWalkIntervals','Walk / run intervals':'runWalkIntervals',
  'Dumbbell curls':'dumbbellCurl','Cable triceps pressdowns':'tricepsPressdown','Cable triceps pressdown':'tricepsPressdown',
  'Preacher curl':'preacherCurl','Hammer curl':'hammerCurl','Cable fly / pec deck':'chestFly','Chest fly':'chestFly',
+ 'Machine chest press':'machineChestPress','Seated leg curl':'seatedLegCurl','Assisted chest dip':'assistedDip',
  'Overhead cable triceps extension':'overheadTricepsExtension',
  'Hand-release push-ups':'handReleasePushups',
  'Vertical pull':'verticalPull','Lat pulldown or assisted pull-up':'verticalPull','Lat pulldown':'verticalPull',
@@ -83,6 +88,9 @@ const VARIATION_ID_BY_LABEL={
  'Machine preacher curl':'machinePreacherCurl','EZ-bar preacher curl':'ezBarPreacherCurl',
  'Dumbbell preacher curl':'dumbbellPreacherCurl','Cable preacher curl':'cablePreacherCurl',
  'Cable chest fly':'cableChestFly','Pec deck / machine fly':'pecDeckMachineFly',
+ 'Seated leg curl':'seatedLegCurl','Other seated leg-curl machine':'otherSeatedLegCurl',
+ 'Lying leg curl':'lyingLegCurl','Standing leg curl':'standingLegCurl',
+ 'Assisted chest dip':'assistedChestDip','Other assisted-dip machine':'otherAssistedDipMachine',
  'Dumbbell hammer curl':'dumbbellHammerCurl','Rope cable hammer curl':'ropeCableHammerCurl',
  'Rope overhead cable extension':'ropeOverheadCableExtension','Single-arm overhead cable extension':'singleArmOverheadCableExtension',
  'Other equivalent cable variation':'otherOverheadCableExtension'
@@ -335,9 +343,7 @@ function definitionForSavedEntry(entry){
  if(snapshot&&Array.isArray(snapshot.exercises)){
   const current=ALL_SESSIONS[snapshot.sessionKey||entry.dayKey];
   const exercises=snapshot.exercises.map(saved=>{
-   const savedId=exerciseIdentity(saved);
-   const currentDefinition=current?.exercises?.find(exercise=>canonicalExerciseId(exercise.id)===savedId)
-    ||current?.exercises?.find(exercise=>exercise.name===saved.name);
+   const currentDefinition=loggingOptionsDefinition(saved,current);
    return mergeCurrentLoggingOptions(saved,currentDefinition);
   });
   return {
@@ -371,8 +377,7 @@ function definitionForSavedEntry(entry){
  const savedExercises=Array.isArray(entry.exercises)?entry.exercises:[];
  const exercises=savedExercises.map((saved,index)=>{
   const savedId=exerciseIdentity(saved);
-  const matched=current?.exercises?.find(exercise=>exercise.id===savedId)
-   ||current?.exercises?.find(exercise=>exercise.name===saved.name);
+  const matched=loggingOptionsDefinition(saved,current);
   const template=matched||(!savedId?current?.exercises?.[index]:null)||{};
   const historical={
    id:savedId||template.id||`legacy-${index}`,
@@ -384,7 +389,7 @@ function definitionForSavedEntry(entry){
   [
    'prescribedReps','diagnosticRepSets','prescribedTimes','adherenceTarget','adherenceNotApplicable','skippedSessionNotApplicable',
    'targetLoad','targetLoadVariation','loadTolerance','targetRpe','coachingNotes','prescribedLoad',
-   'runStage','circuitVersion','optional','group','defaults','modalities',
+   'runStage','circuitVersion','optional','group','defaults','modalities','maxTrips',
    'variations','defaultVariation','barWeights','perSideVariations','barWeightOptions','variationUnits'
   ].forEach(field=>{
    if(saved[field]!==undefined)historical[field]=clone(saved[field]);
@@ -417,6 +422,16 @@ function definitionForSavedEntry(entry){
   requiredExerciseIds:Array.isArray(entry.requiredExerciseIds)?clone(entry.requiredExerciseIds):undefined,
   exercises
  };
+}
+
+function loggingOptionsDefinition(saved,current){
+ const savedId=exerciseIdentity(saved);
+ const sameSession=current?.exercises?.find(exercise=>canonicalExerciseId(exercise.id)===savedId)
+  ||current?.exercises?.find(exercise=>exercise.name===saved.name);
+ if(sameSession)return sameSession;
+ return Object.values(ALL_SESSIONS).flatMap(session=>session.exercises||[]).find(exercise=>
+  canonicalExerciseId(exercise.id)===savedId||exercise.name===saved.name
+ );
 }
 
 function mergeCurrentLoggingOptions(saved,current){
@@ -919,7 +934,7 @@ const ADHERENCE_REASON_LABELS={
  load_above_target:'Load above target',load_below_target:'Load below target',reps_below_minimum:'Repetitions below minimum',
  reps_above_target:'Repetitions above target',
  sets_below_target:'Sets below target',sets_above_target:'Sets above target',duration_below_minimum:'Duration below target',duration_above_target:'Duration above target',
- trips_below_target:'Trips below target',distance_below_target:'Distance below target',distance_above_target:'Distance above target',
+ trips_below_target:'Trips below target',trips_above_target:'Trips above target',distance_below_target:'Distance below target',distance_above_target:'Distance above target',
  unplanned_component_added:'Unplanned component added',exercise_substituted:'Exercise substituted',coach_directed_change:'Coach-directed change',
  component_not_recorded:'Component not recorded',other:'Other modification'
 };
@@ -941,14 +956,18 @@ function formatAdherenceReason(reason){
  if(!reason)return '';
  if(reason.message)return reason.message;
  if(reason.code==='load_above_target'||reason.code==='load_below_target'){
-  const unit=reason.plateOnly?'lb plates total':'lb';
-  return `${ADHERENCE_REASON_LABELS[reason.code]}: ${formatLoad(reason.actual)} ${unit} completed vs ${formatLoad(reason.expected)} ${unit} prescribed${reason.plateOnly?' (carriage excluded)':''}`;
+  const assistance=/assistance/i.test(String(reason.loadUnit||''));
+  const unit=reason.plateOnly?'lb plates total':assistance?'lb assistance':reason.loadUnit||'lb';
+  const label=assistance?`Assistance ${reason.code==='load_above_target'?'above':'below'} target`:ADHERENCE_REASON_LABELS[reason.code];
+  const assistanceNote=assistance?` (${reason.code==='load_above_target'?'more':'less'} assistance makes the exercise ${reason.code==='load_above_target'?'easier':'harder'})`:'';
+  return `${label}: ${formatLoad(reason.actual)} ${unit} completed vs ${formatLoad(reason.expected)} ${unit} prescribed${reason.plateOnly?' (carriage excluded)':''}${assistanceNote}`;
  }
  if(reason.code==='reps_below_minimum')return `${reason.componentName?`${reason.componentName}: `:''}${reason.actual} reps${reason.exact?' completed':''} vs ${reason.expected} ${reason.exact?'prescribed':'minimum'}`;
  if(reason.code==='reps_above_target')return `${reason.componentName?`${reason.componentName}: `:''}${reason.actual} reps completed vs ${reason.expected} prescribed`;
  if(reason.code==='sets_below_target')return `${reason.actual} sets recorded vs ${reason.expected} prescribed`;
  if(reason.code==='sets_above_target')return `${reason.actual} sets recorded vs ${reason.expected} prescribed`;
  if(reason.code==='trips_below_target')return `${reason.actual} trips recorded vs ${reason.expected} prescribed`;
+ if(reason.code==='trips_above_target')return `${reason.actual} trips recorded vs ${reason.expected} prescribed`;
  if(reason.code==='distance_below_target'||reason.code==='distance_above_target'){
   const expected=reason.expectedMax!=null&&reason.expectedMax!==reason.expectedMin
    ?`${formatLoad(reason.expectedMin)}–${formatLoad(reason.expectedMax)}`
@@ -991,6 +1010,7 @@ function adherenceTarget(definition){
   const trips=prescribedTrips?Number(prescribedTrips[1]):numberOrNull(definition.sets);
   const target={kind:'carry'};
   if(trips!=null)target.trips=trips;
+  if(numberOrNull(definition.maxTrips)!=null)target.maxTrips=Number(definition.maxTrips);
   if(distanceRange){
    target.minDistance=Number(distanceRange[1]);
    target.maxDistance=Number(distanceRange[2]);
@@ -1055,6 +1075,9 @@ function carryAdherenceDetail(target,result){
   }else if(trips<target.trips){
    reasons.push(adherenceReason('trips_below_target',{actual:trips,expected:target.trips}));
    partial=true;
+  }else if(target.maxTrips!=null&&trips>target.maxTrips){
+   reasons.push(adherenceReason('trips_above_target',{actual:trips,expected:target.maxTrips}));
+   modified=true;
   }
  }
  const distance=numberOrNull(result?.distance);
@@ -1092,10 +1115,10 @@ function carryAdherenceDetail(target,result){
    reasons.push(adherenceReason('component_not_recorded',{componentName:'Load'}));
    partial=true;
   }else if(load<target.load-.5){
-   reasons.push(adherenceReason('load_below_target',{actual:load,expected:target.load}));
+   reasons.push(adherenceReason('load_below_target',{actual:load,expected:target.load,loadUnit:target.loadUnit}));
    modified=true;
   }else if(load>target.load+.5){
-   reasons.push(adherenceReason('load_above_target',{actual:load,expected:target.load}));
+   reasons.push(adherenceReason('load_above_target',{actual:load,expected:target.load,loadUnit:target.loadUnit}));
    modified=true;
   }
  }
@@ -1227,8 +1250,9 @@ function prescriptionAdherenceDetail(definition,result){
      const expected=Number(definition.targetLoad);
      const tolerance=Number(definition.loadTolerance??.5);
      const plateOnly=isPlateOnlyLegPressResult(definition,result);
-     if(total>expected+tolerance)reasons.push(adherenceReason('load_above_target',{actual:total,expected,plateOnly}));
-     if(total<expected-tolerance)reasons.push(adherenceReason('load_below_target',{actual:total,expected,plateOnly}));
+     const loadUnit=definition.unit||result.unit||'lb';
+     if(total>expected+tolerance)reasons.push(adherenceReason('load_above_target',{actual:total,expected,plateOnly,loadUnit}));
+     if(total<expected-tolerance)reasons.push(adherenceReason('load_below_target',{actual:total,expected,plateOnly,loadUnit}));
     }
    }
   }
@@ -2303,6 +2327,12 @@ function weightedVariationTransition(previousVariation,nextVariation,state,barWe
  const switchesLegPressSetup=previousVariationId!==nextVariationId
   &&LEG_PRESS_VARIATION_IDS.has(previousVariationId)
   &&LEG_PRESS_VARIATION_IDS.has(nextVariationId);
+ const switchesLegCurlSetup=previousVariationId!==nextVariationId
+  &&LEG_CURL_VARIATION_IDS.has(previousVariationId)
+  &&LEG_CURL_VARIATION_IDS.has(nextVariationId);
+ const switchesAssistedDipSetup=previousVariationId!==nextVariationId
+  &&ASSISTED_DIP_VARIATION_IDS.has(previousVariationId)
+  &&ASSISTED_DIP_VARIATION_IDS.has(nextVariationId);
  const hasLoad=numberOrNull(state?.load)!=null;
  if(previousKind==='bar'&&nextKind==='bar'){
   const total=totalLoadValue(state);
@@ -2322,7 +2352,7 @@ function weightedVariationTransition(previousVariation,nextVariation,state,barWe
    preservedTotal:total
   };
  }
- if(previousKind||nextKind||switchesPulldownSetup||switchesLegPressSetup){
+ if(previousKind||nextKind||switchesPulldownSetup||switchesLegPressSetup||switchesLegCurlSetup||switchesAssistedDipSetup){
   return {load:'',loadMode:'',barWeight:'',cleared:hasLoad,preservedTotal:null};
  }
  return null;
@@ -4071,6 +4101,7 @@ function compactLoadResult(definition,exercise){
  const usesBar=['platesPerSide','plates','total'].includes(exercise.loadMode)||exercise.barWeight!==''&&exercise.barWeight!=null;
  if(usesBar)return `${formatLoad(totalLoadValue(exercise))} lb total`;
  const unit=exercise.unit||definition.unit||'lb';
+ if(/assistance/i.test(unit))return `${formatLoad(load)} lb assistance`;
  if(/per hand/i.test(unit))return `${formatLoad(load)} lb/hand`;
  if(/per side/i.test(unit))return `${formatLoad(load)} lb/side`;
  if(/total/i.test(unit))return `${formatLoad(load)} lb total`;
@@ -4419,7 +4450,8 @@ function armSupersetSessionCount(){
  const validPairs=[
   ['dumbbellCurl','tricepsPressdown'],
   ['preacherCurl','tricepsPressdown'],
-  ['hammerCurl','overheadTricepsExtension']
+  ['hammerCurl','overheadTricepsExtension'],
+  ['hammerCurl','assistedDip']
  ];
  return entries.filter(entry=>{
   const completed=new Set((entry.exercises||[]).filter(exercise=>exercise.completed).map(exerciseIdentity));

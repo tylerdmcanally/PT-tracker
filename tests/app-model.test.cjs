@@ -46,7 +46,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'app.js'),'utf8'),context,{filena
 const evaluate=source=>vm.runInContext(source,context);
 
 evaluate(`globalThis.frozenV1522Strength2Snapshot=()=>{
- const snapshot=snapshotSession(SESSIONS.strengthHeavyCarry);
+ const snapshot=frozenV1528Strength2Snapshot();
  const deadlift=snapshot.exercises.find(exercise=>exercise.id==='deadlift');
  const legPress=snapshot.exercises.find(exercise=>exercise.id==='squatOrLegPress');
  const plank=snapshot.exercises.find(exercise=>exercise.id==='plank');
@@ -89,7 +89,7 @@ evaluate(`globalThis.frozenV1524Strength2Snapshot=()=>{
 }`);
 
 evaluate(`globalThis.frozenV1525Strength2Snapshot=()=>{
- const snapshot=snapshotSession(SESSIONS.strengthHeavyCarry);
+ const snapshot=frozenV1528Strength2Snapshot();
  const legPress=snapshot.exercises.find(exercise=>exercise.id==='squatOrLegPress');
  const plank=snapshot.exercises.find(exercise=>exercise.id==='plank');
  Object.assign(legPress,{
@@ -111,7 +111,7 @@ evaluate(`globalThis.frozenV1525Strength2Snapshot=()=>{
 }`);
 
 evaluate(`globalThis.frozenV1527Strength2Snapshot=()=>{
- const snapshot=snapshotSession(SESSIONS.strengthHeavyCarry);
+ const snapshot=frozenV1528Strength2Snapshot();
  const legPress=snapshot.exercises.find(exercise=>exercise.id==='squatOrLegPress');
  Object.assign(legPress,{
   prescription:'Next smallest displayed increment above 154 lb on the same exact seated leg-press machine/setup (approximately 165 lb only if that stack uses 11-lb increments) for 3 × 8–10',
@@ -124,9 +124,50 @@ evaluate(`globalThis.frozenV1527Strength2Snapshot=()=>{
  return snapshot;
 }`);
 
+evaluate(`globalThis.frozenV1528Strength1Snapshot=()=>{
+ const snapshot=snapshotSession(SESSIONS.strengthUpperAft);
+ const machinePressIndex=snapshot.exercises.findIndex(exercise=>exercise.id==='machineChestPress');
+ snapshot.exercises.splice(machinePressIndex,1,clone(LEGACY_SESSIONS.day2.exercises.find(exercise=>exercise.id==='chestFly')));
+ const preacherIndex=snapshot.exercises.findIndex(exercise=>exercise.id==='preacherCurl');
+ snapshot.exercises.splice(preacherIndex,1,clone(LEGACY_SESSIONS.day1.exercises.find(exercise=>exercise.id==='preacherCurl')));
+ snapshot.exercises.push(clone(LEGACY_SESSIONS.day1.exercises.find(exercise=>exercise.id==='tricepsPressdown')));
+ return snapshot;
+}`);
+
+evaluate(`globalThis.frozenV1528Strength2Snapshot=()=>{
+ const snapshot=snapshotSession(SESSIONS.strengthHeavyCarry);
+ snapshot.exercises=snapshot.exercises.filter(exercise=>exercise.id!=='seatedLegCurl');
+ const pressIndex=snapshot.exercises.findIndex(exercise=>exercise.id==='horizontalPress');
+ const carryIndex=snapshot.exercises.findIndex(exercise=>exercise.id==='loadedCarry');
+ snapshot.exercises.splice(pressIndex,1,clone(LEGACY_SESSIONS.day1.exercises.find(exercise=>exercise.id==='horizontalPress')));
+ snapshot.exercises.splice(carryIndex,1,{
+  id:'loadedCarry',name:'Farmer carry',prescription:'45 lb per hand for 4 trips of approximately 40 yd',
+  type:'carry',unit:'lb per hand',sets:4,targetRpe:'6–8',
+  variations:['Farmer carry','Heavy static hold','Suitcase carry'],defaultVariation:'Farmer carry',
+  coachingNotes:'Aim for approximately 40 yd per trip. Keep 45 lb per hand as the primary loaded-carry and grip exposure. Do not progress load, distance, or trips.'
+ });
+ return snapshot;
+}`);
+
+evaluate(`globalThis.frozenV1528Strength3Snapshot=()=>{
+ const snapshot=snapshotSession(SESSIONS.strengthLowerSdc);
+ const assistedDipIndex=snapshot.exercises.findIndex(exercise=>exercise.id==='assistedDip');
+ snapshot.exercises.splice(assistedDipIndex,1,{
+  id:'overheadTricepsExtension',name:'Overhead cable triceps extension',
+  prescription:'Next smallest comparable increment above 110 lb displayed on the same confirmed rope/cable setup (approximately 121 lb displayed if it uses 11-lb increments) for 2 × 10–12',
+  type:'weighted',unit:'lb total',sets:2,targetRpe:'7–9',
+  variations:['Rope overhead cable extension','Single-arm overhead cable extension','Other equivalent cable variation'],
+  defaultVariation:'Rope overhead cable extension',
+  variationUnits:{'Rope overhead cable extension':'lb total','Single-arm overhead cable extension':'lb per side','Other equivalent cable variation':'lb total'},
+  group:'armSuperset',optional:true,
+  coachingNotes:'Use the next increment above 110 lb only on the same confirmed rope, cable, pulley, and machine setup. Approximately 121 lb is setup-specific guidance, not a transferable load. Maintain a pain-free shoulder position and controlled stretch, and hold the new increment for confirmation before any later progression.'
+ });
+ return snapshot;
+}`);
+
 assert.equal(evaluate('PROGRAM.name'),'AFT Foundation Block 1');
-assert.equal(evaluate('PROGRAM.version'),'1.5.28');
-assert.equal(evaluate('PROGRAM.effectiveDate'),'2026-11-19');
+assert.equal(evaluate('PROGRAM.version'),'1.5.29');
+assert.equal(evaluate('PROGRAM.effectiveDate'),'2026-12-05');
 assert.equal(evaluate('PROGRAM.currentRunStage'),null,'the strength-only AFT program has no active run stage');
 assert.equal(evaluate('currentProgramMeta().runStage'),null,'program metadata preserves an absent run stage without coercion');
 const activeRotation=['strengthUpperAft','strengthHeavyCarry','strengthLowerSdc'];
@@ -138,7 +179,7 @@ assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(Object.keys(LEGACY_SESSIONS
 assert.equal(evaluate(`['runStageA','aerobicBase','runStageB'].every(key=>ALL_SESSIONS[key]===LEGACY_SESSIONS[key])`),true,'retired sessions remain available through merged historical lookup');
 
 assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(SESSIONS.strengthUpperAft.exercises.map(exercise=>exercise.id))`)),[
- 'handReleasePushups','verticalPull','overheadPress','chestSupportedRow','lateralRaise','chestFly','trunkStability','preacherCurl','tricepsPressdown'
+ 'handReleasePushups','verticalPull','overheadPress','chestSupportedRow','lateralRaise','machineChestPress','trunkStability','preacherCurl'
 ]);
 assert.equal(evaluate(`SESSIONS.strengthUpperAft.targetDuration`),'Approximately 60–75 minutes');
 assert.equal(evaluate(`SESSIONS.strengthUpperAft.targetSessionRpe`),'6–7');
@@ -182,10 +223,18 @@ assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(${activeStrength1Row}.varia
 assert.equal(evaluate(`${activeStrength1Row}.defaultVariation`),'Machine row');
 assert.match(evaluate(`${activeStrength1Row}.coachingNotes`),/next increment above 110 lb only on the same confirmed machine and setup.*121 lb.*not a transferable load.*Hold the new increment for confirmation/);
 assert.match(evaluate(`SESSIONS.strengthUpperAft.exercises.find(exercise=>exercise.id==='lateralRaise').coachingNotes`),/same pain-free cable setup.*setup-specific/);
-assert.match(evaluate(`SESSIONS.strengthUpperAft.exercises.find(exercise=>exercise.id==='chestFly').coachingNotes`),/same pec-deck machine and setup.*setup-specific/);
+const activeStrength1MachinePress=`SESSIONS.strengthUpperAft.exercises.find(exercise=>exercise.id==='machineChestPress')`;
+assert.equal(evaluate(`${activeStrength1MachinePress}.name`),'Machine chest press');
+assert.equal(evaluate(`${activeStrength1MachinePress}.prescription`),'2 × 10–12 at RPE 6–7 on a conservative setup-specific starting load');
+assert.equal(evaluate(`${activeStrength1MachinePress}.targetLoad`),undefined,'the first machine exposure has no invented numeric load target');
+assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(${activeStrength1MachinePress}.adherenceTarget)`)),{kind:'reps',sets:2,minReps:10,maxReps:12});
+assert.equal(evaluate(`prescriptionAdherence(${activeStrength1MachinePress},{type:'weighted',variation:'Chest-press machine',load:'55',sets:'2',reps:'10, 12',completed:true})`),'met');
+assert.equal(evaluate(`prescriptionAdherence(${activeStrength1MachinePress},{type:'weighted',variation:'Chest-press machine',load:'55',sets:'2',reps:'13, 12',completed:true})`),'modified','the definition-local 12-rep cap does not alter historical generic range grading');
+assert.match(evaluate(`${activeStrength1MachinePress}.coachingNotes`),/conservative starting load.*no numeric load is prescribed or transferable.*replaces pec deck.*do not perform both/i);
 assert.equal(evaluate(`SESSIONS.strengthUpperAft.exercises.find(exercise=>exercise.id==='trunkStability').prescription`),'3 × 10 each side');
 assert.equal(evaluate(`SESSIONS.strengthUpperAft.exercises.find(exercise=>exercise.id==='preacherCurl').prescription`),evaluate(`LEGACY_SESSIONS.day1.exercises.find(exercise=>exercise.id==='preacherCurl').prescription`));
-assert.equal(evaluate(`SESSIONS.strengthUpperAft.exercises.find(exercise=>exercise.id==='tricepsPressdown').prescription`),evaluate(`LEGACY_SESSIONS.day1.exercises.find(exercise=>exercise.id==='tricepsPressdown').prescription`));
+assert.equal(evaluate(`SESSIONS.strengthUpperAft.exercises.find(exercise=>exercise.id==='preacherCurl').group`),undefined,'a lone active curl no longer renders as a superset');
+assert.equal(evaluate(`SESSIONS.strengthUpperAft.exercises.some(exercise=>['chestFly','tricepsPressdown'].includes(exercise.id))`),false,'retired active fly and pressdown work remain historical only');
 
 assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(LEGACY_SESSIONS.runStageA.exercises.map(exercise=>exercise.id))`)),['runWalkIntervals']);
 assert.equal(evaluate(`LEGACY_SESSIONS.runStageA.targetSessionRpe`),'4–5');
@@ -196,7 +245,7 @@ assert.match(evaluate(`LEGACY_SESSIONS.runStageA.exercises[0].coachingNotes`),/m
 assert.match(evaluate(`LEGACY_SESSIONS.runStageA.exercises[0].coachingNotes`),/dedicated running shoes.*pain exceeds 1\/10.*following morning.*24 hours/);
 
 assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(SESSIONS.strengthHeavyCarry.exercises.map(exercise=>exercise.id))`)),[
- 'deadlift','handReleasePushups','squatOrLegPress','horizontalPress','seatedRow','loadedCarry','plank'
+ 'deadlift','handReleasePushups','squatOrLegPress','seatedLegCurl','horizontalPress','seatedRow','loadedCarry','plank'
 ]);
 assert.equal(evaluate(`SESSIONS.strengthHeavyCarry.targetDuration`),'Approximately 60–70 minutes');
 const activeStrength2='SESSIONS.strengthHeavyCarry.exercises';
@@ -234,21 +283,34 @@ assert.equal(evaluate(`prescriptionAdherence(${activeStrength2LegPress},${exactS
 ].forEach(([variation,variationId])=>{
  assert.equal(evaluate(`prescriptionAdherence(${activeStrength2LegPress},{type:'weighted',completed:true,variation:${JSON.stringify(variation)},variationId:${JSON.stringify(variationId)},load:'170.5',loadMode:'',barWeight:'',sets:'3',reps:'8, 8, 8',rpe:'7'})`),'modified',`${variation} remains non-comparable with the seated target`);
 });
-assert.equal(evaluate(`SESSIONS.strengthHeavyCarry.exercises.find(exercise=>exercise.id==='horizontalPress').targetLoad`),40);
+const activeStrength2LegCurl=`${activeStrength2}.find(exercise=>exercise.id==='seatedLegCurl')`;
+assert.equal(evaluate(`${activeStrength2}.findIndex(exercise=>exercise.id==='seatedLegCurl')`),3,'the optional leg curl sits after leg press and before bench press');
+assert.equal(evaluate(`${activeStrength2LegCurl}.targetLoad`),77);
+assert.equal(evaluate(`${activeStrength2LegCurl}.targetLoadVariation`),'Seated leg curl');
+assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(${activeStrength2LegCurl}.prescribedReps)`)),[8,8]);
+assert.equal(evaluate(`${activeStrength2LegCurl}.optional`),true);
+assert.equal(evaluate(`prescriptionAdherence(${activeStrength2LegCurl},{type:'weighted',variation:'Seated leg curl',variationId:'seatedLegCurl',unit:'lb displayed',load:'77',sets:'2',reps:'8, 8',completed:true})`),'met');
+assert.equal(evaluate(`prescriptionAdherence(${activeStrength2LegCurl},{type:'weighted',variation:'Lying leg curl',variationId:'lyingLegCurl',unit:'lb displayed',load:'77',sets:'2',reps:'8, 8',completed:true})`),'modified','another leg-curl setup is not load-comparable');
+assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(weightedVariationTransition('Seated leg curl','Lying leg curl',{load:'77'}, {}, []))`)),{load:'',loadMode:'',barWeight:'',cleared:true,preservedTotal:null});
+assert.equal(evaluate(`SESSIONS.strengthHeavyCarry.exercises.find(exercise=>exercise.id==='horizontalPress').targetLoad`),45);
 assert.equal(evaluate(`${activeStrength2}.find(exercise=>exercise.id==='seatedRow').prescription`),'Next smallest comparable increment above 154 lb displayed on the same cable setup (approximately 165 lb displayed if it uses 11-lb increments) for 3 × 8–10');
 assert.equal(evaluate(`${activeStrength2}.find(exercise=>exercise.id==='seatedRow').targetLoad`),165);
 assert.equal(evaluate(`${activeStrength2}.find(exercise=>exercise.id==='seatedRow').targetLoadVariation`),'Seated cable row');
 assert.equal(evaluate(`${activeStrength2}.find(exercise=>exercise.id==='seatedRow').targetRpe`),'6–8');
 assert.match(evaluate(`${activeStrength2}.find(exercise=>exercise.id==='seatedRow').coachingNotes`),/above 154 lb only on the same confirmed seated cable-row setup.*165 lb.*not a universal target.*Hold the new increment for confirmation/);
 const activeStrength2Carry=`SESSIONS.strengthHeavyCarry.exercises.find(exercise=>exercise.id==='loadedCarry')`;
-assert.equal(evaluate(`${activeStrength2Carry}.prescription`),'45 lb per hand for 4 trips of approximately 40 yd');
+assert.equal(evaluate(`${activeStrength2Carry}.prescription`),'50 lb per hand for exactly 2 trips of approximately 40 yd');
 assert.equal(evaluate(`${activeStrength2Carry}.type`),'carry');
 assert.equal(evaluate(`${activeStrength2Carry}.unit`),'lb per hand');
-assert.equal(evaluate(`${activeStrength2Carry}.sets`),4);
-assert.equal(evaluate(`${activeStrength2Carry}.targetRpe`),'6–8');
+assert.equal(evaluate(`${activeStrength2Carry}.sets`),2);
+assert.equal(evaluate(`${activeStrength2Carry}.maxTrips`),2);
+assert.equal(evaluate(`${activeStrength2Carry}.targetRpe`),'6–7');
 assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(${activeStrength2Carry}.variations)`)),['Farmer carry','Heavy static hold','Suitcase carry']);
 assert.equal(evaluate(`${activeStrength2Carry}.defaultVariation`),'Farmer carry');
-assert.equal(evaluate(`${activeStrength2Carry}.coachingNotes`),'Aim for approximately 40 yd per trip. Keep 45 lb per hand as the primary loaded-carry and grip exposure. Do not progress load, distance, or trips.');
+assert.match(evaluate(`${activeStrength2Carry}.coachingNotes`),/exactly two trips.*90–120 seconds.*Do not add trips, distance, or load automatically/i);
+assert.equal(evaluate(`prescriptionAdherence(${activeStrength2Carry},{type:'carry',variation:'Farmer carry',load:'50',sets:'2',distance:'40',rpe:'6',completed:true})`),'met');
+assert.equal(evaluate(`prescriptionAdherence(${activeStrength2Carry},{type:'carry',variation:'Farmer carry',load:'50',sets:'1',distance:'40',rpe:'6',completed:true})`),'partial');
+assert.equal(evaluate(`prescriptionAdherence(${activeStrength2Carry},{type:'carry',variation:'Farmer carry',load:'50',sets:'3',distance:'40',rpe:'6',completed:true})`),'modified','an extra third trip is a modification only because this definition has an exact maximum');
 const activeStrength2Plank=`SESSIONS.strengthHeavyCarry.exercises.find(exercise=>exercise.id==='plank')`;
 assert.equal(evaluate(`${activeStrength2Plank}.prescription`),'3 × 55 sec');
 assert.equal(evaluate(`${activeStrength2Plank}.sets`),3);
@@ -266,7 +328,7 @@ assert.equal(evaluate(`LEGACY_SESSIONS.aerobicBase.exercises[1].optional`),true)
 assert.equal(evaluate(`LEGACY_SESSIONS.aerobicBase.exercises[1].targetRpe`),'1–2');
 
 assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(SESSIONS.strengthLowerSdc.exercises.map(exercise=>exercise.id))`)),[
- 'romanianDeadlift','squatPattern','handReleasePushups','inclinePress','oneArmRow','singleLegStrength','standingCalfRaise','plank','hammerCurl','overheadTricepsExtension'
+ 'romanianDeadlift','squatPattern','handReleasePushups','inclinePress','oneArmRow','singleLegStrength','standingCalfRaise','plank','hammerCurl','assistedDip'
 ]);
 assert.equal(evaluate(`SESSIONS.strengthLowerSdc.key`),'strengthLowerSdc');
 assert.equal(evaluate(`SESSIONS.strengthLowerSdc.label`),'Strength 3 — Lower / Full Body and Push Support');
@@ -370,12 +432,21 @@ assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(${activeStrength3HammerCurl
 assert.equal(evaluate(`${activeStrength3HammerCurl}.group`),'armSuperset');
 assert.equal(evaluate(`${activeStrength3HammerCurl}.optional`),true);
 assert.match(evaluate(`${activeStrength3HammerCurl}.coachingNotes`),/next increment only for the same dumbbell variation.*repetitions controlled.*hold the new load for confirmation.*Do not transfer 30 lb per hand to the rope-cable variation/);
-const activeStrength3Triceps=`${activeStrength3}.find(exercise=>exercise.id==='overheadTricepsExtension')`;
-assert.equal(evaluate(`${activeStrength3Triceps}.prescription`),'Next smallest comparable increment above 110 lb displayed on the same confirmed rope/cable setup (approximately 121 lb displayed if it uses 11-lb increments) for 2 × 10–12');
-assert.equal(evaluate(`${activeStrength3Triceps}.sets`),2);
-assert.equal(evaluate(`${activeStrength3Triceps}.targetRpe`),'7–9');
-assert.equal(evaluate(`${activeStrength3Triceps}.targetLoad`),undefined,'the setup-specific next cable-stack increment is not universalized');
-assert.match(evaluate(`${activeStrength3Triceps}.coachingNotes`),/next increment above 110 lb only on the same confirmed rope, cable, pulley, and machine setup.*121 lb.*not a transferable load.*pain-free shoulder position and controlled stretch.*hold the new increment for confirmation/);
+const activeStrength3Dip=`${activeStrength3}.find(exercise=>exercise.id==='assistedDip')`;
+assert.equal(evaluate(`${activeStrength3Dip}.prescription`),'77 lb assistance on the same exact assisted-dip machine for 2 × 8');
+assert.equal(evaluate(`${activeStrength3Dip}.unit`),'lb assistance');
+assert.equal(evaluate(`${activeStrength3Dip}.targetLoad`),77);
+assert.equal(evaluate(`${activeStrength3Dip}.targetLoadVariation`),'Assisted chest dip');
+assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(${activeStrength3Dip}.prescribedReps)`)),[8,8]);
+assert.equal(evaluate(`${activeStrength3Dip}.targetRpe`),'6–7');
+assert.equal(evaluate(`${activeStrength3Dip}.optional`),true);
+assert.equal(evaluate(`prescriptionAdherence(${activeStrength3Dip},{type:'weighted',variation:'Assisted chest dip',variationId:'assistedChestDip',unit:'lb assistance',load:'77',sets:'2',reps:'8, 8',completed:true})`),'met');
+assert.equal(evaluate(`prescriptionAdherence(${activeStrength3Dip},{type:'weighted',variation:'Assisted chest dip',variationId:'assistedChestDip',unit:'lb assistance',load:'66',sets:'2',reps:'8, 8',completed:true})`),'modified');
+assert.equal(evaluate(`prescriptionAdherence(${activeStrength3Dip},{type:'weighted',variation:'Assisted chest dip',variationId:'assistedChestDip',unit:'lb assistance',load:'88',sets:'2',reps:'8, 8',completed:true})`),'modified');
+assert.match(evaluate(`adherenceDetailMarkup(${activeStrength3Dip},{type:'weighted',variation:'Assisted chest dip',variationId:'assistedChestDip',unit:'lb assistance',load:'66',sets:'2',reps:'8, 8',completed:true})`),/Assistance below target: 66 lb assistance completed vs 77 lb assistance prescribed \(less assistance makes the exercise harder\)/);
+assert.equal(evaluate(`compactLoadResult(${activeStrength3Dip},{unit:'lb assistance',load:'77'})`),'77 lb assistance');
+assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(weightedVariationTransition('Assisted chest dip','Other assisted-dip machine',{load:'77'}, {}, []))`)),{load:'',loadMode:'',barWeight:'',cleared:true,preservedTotal:null});
+assert.match(evaluate(`${activeStrength3Dip}.coachingNotes`),/positive 77 lb assistance.*Less assistance makes the exercise harder.*never negative external weight.*body-weight-minus-assistance tonnage/i);
 
 assert.deepEqual(JSON.parse(evaluate(`JSON.stringify(LEGACY_SESSIONS.runStageB.exercises.map(exercise=>exercise.id))`)),['primaryRun','mobility']);
 assert.equal(evaluate(`LEGACY_SESSIONS.runStageB.targetSessionRpe`),'5–6');
@@ -411,18 +482,15 @@ assert.equal(
  '1b862680f821ebe3769e0c8e9f0aeb4ecc0bfd0fda4fe4ad8583d4a847c75f80',
  'the original skill prescription remains byte-for-byte identical apart from approved completion metadata'
 );
-const unchangedStrength1ExerciseHashes=Object.fromEntries(['overheadPress','chestSupportedRow','lateralRaise','chestFly','trunkStability','preacherCurl','tricepsPressdown'].map(id=>[
+const unchangedStrength1ExerciseHashes=Object.fromEntries(['overheadPress','chestSupportedRow','lateralRaise','trunkStability'].map(id=>[
  id,crypto.createHash('sha256').update(evaluate(`JSON.stringify(SESSIONS.strengthUpperAft.exercises.find(exercise=>exercise.id==='${id}'))`)).digest('hex')
 ]));
 assert.deepEqual(unchangedStrength1ExerciseHashes,{
  overheadPress:'130dc3e72288e068b7051eee641019ffbb4bddc272f6283b315965d5760766fc',
  chestSupportedRow:'2cb465922f4f14e9e0587164d354ee1f6768af697e6d38d6dbcc585b51b308b6',
  lateralRaise:'59859d46da4dda2659d7c209c56d5d2be31b3a19a9e8c2607225275fc7109550',
- chestFly:'fbfe45fbe5fda2db5f37ca9652e8f8ab5c9c176d016533ca275a76b053dfedb2',
- trunkStability:'f6b976c5d1c5b79618bcf9d43af2935df83103ed57e71cd4466dd4749f989226',
- preacherCurl:'256be60887cab9515c9cae627da74b818d83e78ec986740356e42d5f5ae85db3',
- tricepsPressdown:'c0d863a378407ace9287c6e8e18658c5796fa455ce50e8437bc012e5d1902bc7'
-},'the seven long-standing Strength 1 exercises remain byte-for-byte identical to v1.5.19');
+ trunkStability:'f6b976c5d1c5b79618bcf9d43af2935df83103ed57e71cd4466dd4749f989226'
+},'the four unaffected Strength 1 exercises remain byte-for-byte identical');
 assert.equal(
  crypto.createHash('sha256').update(evaluate(`JSON.stringify(Object.fromEntries(Object.entries(SESSIONS.strengthUpperAft).filter(([key])=>key!=='exercises')))`)).digest('hex'),
  '55971da99e9c4be75ad497b6078318adfe5e03bf82b6e234e63eee67ca1f4181',
@@ -430,26 +498,24 @@ assert.equal(
 );
 assert.equal(
  crypto.createHash('sha256').update(evaluate(`JSON.stringify(SESSIONS.strengthUpperAft.exercises.map(exercise=>exercise.id))`)).digest('hex'),
- '49fe1bb9d64bf111e0e727ed11aeb74a5ccfc6d698b642d2b9112b940c670a51',
- 'Strength 1 exercise order remains byte-for-byte identical to v1.5.15'
+ 'a04bddb781a47f1bb2453fc6715a7bd85bae6593bb00ce48671946e5047af20d',
+ 'Strength 1 exercise order captures the approved replacement and pressdown retirement'
 );
-const unchangedStrength2ExerciseHashes=Object.fromEntries(['horizontalPress','seatedRow'].map(id=>[
+const unchangedStrength2ExerciseHashes=Object.fromEntries(['seatedRow'].map(id=>[
  id,crypto.createHash('sha256').update(evaluate(`JSON.stringify(SESSIONS.strengthHeavyCarry.exercises.find(exercise=>exercise.id==='${id}'))`)).digest('hex')
 ]));
 assert.deepEqual(unchangedStrength2ExerciseHashes,{
- horizontalPress:'fa3a22052888d055841b060b7619cdc2c72a59b0c64b9f9dbaf9cc31b9a82290',
  seatedRow:'92e9928b863bf3eebbf02f6bf05058adc06bf53115f5d156e2bc9137d04f2e3c'
-},'the unchanged press and row Strength 2 exercises remain byte-for-byte identical to v1.5.20');
-const unchangedStrength3ExerciseHashes=Object.fromEntries(['inclinePress','oneArmRow','plank','hammerCurl','overheadTricepsExtension'].map(id=>[
+},'the unaffected Strength 2 row remains byte-for-byte identical');
+const unchangedStrength3ExerciseHashes=Object.fromEntries(['inclinePress','oneArmRow','plank','hammerCurl'].map(id=>[
  id,crypto.createHash('sha256').update(evaluate(`JSON.stringify(SESSIONS.strengthLowerSdc.exercises.find(exercise=>exercise.id==='${id}'))`)).digest('hex')
 ]));
 assert.deepEqual(unchangedStrength3ExerciseHashes,{
  inclinePress:'a4b5fcc2181f4126e1afe4a1401c10d27229198f8e04da11a36463b25b5629bf',
  oneArmRow:'e725f6ea4c5753a2906f9c727e56d999fccdc08e390416cae59c0d46aa2599c3',
  plank:'3055f6626814f112c8cd4208b6a1aa211fe5dd651b08543e4b258a70e2700560',
- hammerCurl:'ad11d8999c2c6f17e21e11b6313267f7082f10c126cf6222f3ee2e0a523f0d74',
- overheadTricepsExtension:'72b5b80fdee8e06d6143856c82a67b651685c00b8f494e47c05f305244e0e7b3'
-},'the five unchanged Strength 3 exercises remain byte-for-byte identical to v1.5.19');
+ hammerCurl:'ad11d8999c2c6f17e21e11b6313267f7082f10c126cf6222f3ee2e0a523f0d74'
+},'the four unaffected Strength 3 exercises remain byte-for-byte identical');
 assert.equal(evaluate(`SESSIONS.strengthLowerSdc.warmup`),'Approximately 10 progressive minutes: easy cardio, dynamic hip and ankle preparation, then 2–4 Romanian-deadlift warm-up sets.','the Strength 3 warm-up remains unchanged');
 assert.equal(
  crypto.createHash('sha256').update(evaluate(`JSON.stringify(CIRCUIT_TEMPLATES['foundation-1.4.5'])`)).digest('hex'),
@@ -457,8 +523,9 @@ assert.equal(
  'the historical two-round TANK M4 component template remains byte-for-byte identical'
 );
 
-assert.equal(evaluate(`['preacherCurl','tricepsPressdown','hammerCurl','overheadTricepsExtension'].every(id=>Object.values(SESSIONS).flatMap(session=>session.exercises||[]).find(exercise=>exercise.id===id)?.optional===true)`),true,'all four arm accessories remain optional');
-assert.equal(evaluate(`['preacherCurl','tricepsPressdown','hammerCurl','overheadTricepsExtension'].every(id=>Object.values(SESSIONS).flatMap(session=>session.exercises||[]).find(exercise=>exercise.id===id)?.group==='armSuperset')`),true,'all four arm accessories retain the shared group');
+assert.equal(evaluate(`['preacherCurl','hammerCurl','assistedDip'].every(id=>Object.values(SESSIONS).flatMap(session=>session.exercises||[]).find(exercise=>exercise.id===id)?.optional===true)`),true,'all active arm accessories remain optional');
+assert.equal(evaluate(`['hammerCurl','assistedDip'].every(id=>Object.values(SESSIONS).flatMap(session=>session.exercises||[]).find(exercise=>exercise.id===id)?.group==='armSuperset')`),true,'the active Strength 3 pair retains the shared group');
+assert.equal(evaluate(`Object.values(SESSIONS).flatMap(session=>session.exercises||[]).some(exercise=>['tricepsPressdown','overheadTricepsExtension'].includes(exercise.id))`),false,'retired triceps movements are absent from active sessions');
 assert.match(evaluate(`SESSIONS.recovery.focus`),/active primary rotation/);
 assert.doesNotMatch(evaluate(`SESSIONS.recovery.focus`),/four-day rotation/);
 assert.equal(evaluate('LEGACY_SESSIONS.day3.exercises.find(exercise=>exercise.id==="gymConditioningCircuit").prescription.includes("Exactly 2 rounds")'),true);
@@ -495,7 +562,7 @@ assert.match(evaluate('SESSIONS.hrpuVolumeMicrodose.coachInstructions'),/require
 assert.match(evaluate('SESSIONS.hrpuVolumeMicrodose.coachInstructions'),/remains optional and coach-directed.*app records evidence only and never unlocks progression/is);
 assert.match(evaluate('SESSIONS.hrpuVolumeMicrodose.coachInstructions'),/at most once in a Monday–Sunday week.*at least 90 minutes.*preferably 2–3 hours.*never above 5.*Do not add extra sets or repetitions.*Progression is coach-directed only/);
 assert.match(evaluate('SESSIONS.hrpuVolumeMicrodose.coachInstructions'),/records evidence only and never unlocks progression.*two separate clean exposures.*5 × 5.*one variable only: 5 × 6 or a second weekly exposure.*failed gate holds or regresses/);
-assert.equal(evaluate('currentProgramMeta().version'),'1.5.28','the auxiliary template version remains independent of the primary program');
+assert.equal(evaluate('currentProgramMeta().version'),'1.5.29','the auxiliary template version remains independent of the primary program');
 assert.equal(evaluate('LEGACY_SESSIONS.day1.exercises.find(exercise=>exercise.id==="runWalkIntervals").runStage'),4);
 assert.equal(evaluate('LEGACY_SESSIONS.day4.exercises.find(exercise=>exercise.id==="primaryRun").runStage'),4);
 assert.equal(evaluate('LEGACY_SESSIONS.day4.exercises.find(exercise=>exercise.id==="handReleasePushups").prescription'),'4 × 9');
@@ -748,8 +815,8 @@ const completedActiveCircuitComponents=JSON.parse(evaluate(`JSON.stringify(CIRCU
 assert.equal(evaluate(`prescriptionAdherence(${activeStrength3HammerCurl},{type:'weighted',completed:true,variation:'Dumbbell hammer curl',load:'30',sets:'2',reps:'10, 10'})`),'met','the expected same-variation dumbbell increment with two sets of 10 meets the active hammer-curl target');
 assert.equal(evaluate(`prescriptionAdherence(${activeStrength3HammerCurl},{type:'weighted',completed:true,variation:'Dumbbell hammer curl',load:'25',sets:'2',reps:'12, 12'})`),'modified','the prior dumbbell load no longer meets the active hammer-curl target');
 assert.equal(evaluate(`prescriptionAdherence(${activeStrength3HammerCurl},{type:'weighted',completed:true,variation:'Rope cable hammer curl',load:'30',sets:'2',reps:'10, 10'})`),'modified','the dumbbell target does not transfer to the rope-cable variation');
-assert.equal(evaluate(`prescriptionAdherence(${activeStrength3Triceps},{type:'weighted',completed:true,variation:'Rope overhead cable extension',load:'121',sets:'2',reps:'10, 10'})`),'met','the expected same-setup increment with two sets of 10 meets the active triceps target');
-assert.equal(evaluate(`prescriptionAdherence(${activeStrength3Triceps},{type:'weighted',completed:true,variation:'Rope overhead cable extension',load:'121',sets:'2',reps:'9, 9'})`),'below_target','two sets below 10 are below the active triceps repetition target');
+assert.equal(evaluate(`prescriptionAdherence(${activeStrength3Dip},{type:'weighted',completed:true,variation:'Assisted chest dip',variationId:'assistedChestDip',unit:'lb assistance',load:'77',sets:'2',reps:'8, 8'})`),'met','the exact positive-assistance dose meets the active dip target');
+assert.equal(evaluate(`prescriptionAdherence(${activeStrength3Dip},{type:'weighted',completed:true,variation:'Assisted chest dip',variationId:'assistedChestDip',unit:'lb assistance',load:'77',sets:'2',reps:'7, 7'})`),'below_target','two sets below eight are below the active dip repetition target');
 assert.equal(evaluate(`prescriptionAdherence(${currentDay2Pushups},{type:'body',completed:true,sets:'5',reps:'11, 11, 11, 11, 11'})`),'met');
 assert.equal(evaluate(`prescriptionAdherence(${currentDay2Pushups},{type:'body',completed:true,sets:'5',reps:'11, 11, 11, 11, 10'})`),'below_target');
 assert.equal(evaluate(`prescriptionAdherence(${currentDay2Pull},{type:'weighted',completed:true,variation:'Seated lat pulldown',load:'187',sets:'3',reps:'8, 8, 8'})`),'met');
@@ -1310,7 +1377,7 @@ assert.equal(evaluate(`circuitDirectiveAdherenceDetail(legacyCircuitDefinition,d
 assert.equal(evaluate(`circuitAdherenceDetail(legacyCircuitDefinition,directiveFixture.exercises[0]).value`),'modified','baseline prescription and directive adherence remain separate');
 evaluate(`entries=[directiveFixture]`);
 assert.equal(evaluate(`activeCoachOverlay('1.3','day3','gymConditioningCircuit','2026-08-12')`),null,'a saved completed occurrence consumes the directive');
-assert.equal(evaluate('PROGRAM.version'),'1.5.28','consuming a historical directive does not change the current program version');
+assert.equal(evaluate('PROGRAM.version'),'1.5.29','consuming a historical directive does not change the current program version');
 evaluate(`entries=[];activeProgramContext=currentProgramMeta();activeSessionDefinition=LEGACY_SESSIONS.day3;activeWorkoutDate='2026-08-08'`);
 
 const fakeCard={
@@ -2162,7 +2229,7 @@ const sessionSelectorHtml=elements.daySelect.innerHTML;
 const primarySelectorGroup=sessionSelectorHtml.match(/<optgroup label="Primary rotation">([\s\S]*?)<\/optgroup>/)?.[1]||'';
 activeRotation.forEach(key=>assert.match(primarySelectorGroup,new RegExp(`<option value="${key}">`),`${key} is selectable in the primary rotation`));
 assert.equal((primarySelectorGroup.match(/<option /g)||[]).length,3,'the primary selector contains exactly three active strength sessions');
-assert.match(primarySelectorGroup,/Strength 3 — Lower \/ Full Body and Push Support/,'the selector uses the v1.5.28 Strength 3 label while retaining its stable key');
+assert.match(primarySelectorGroup,/Strength 3 — Lower \/ Full Body and Push Support/,'the selector uses the current Strength 3 label while retaining its stable key');
 assert.doesNotMatch(primarySelectorGroup,/runStageA|aerobicBase|runStageB/,'retired run and aerobic sessions are absent from active selection');
 assert.doesNotMatch(primarySelectorGroup,/value="day[1-4]"/,'legacy Day 1–Day 4 keys are retired from active selection');
 assert.match(sessionSelectorHtml,/<optgroup label="Optional sessions">[\s\S]*value="recovery"[\s\S]*value="skillMicrodose"[\s\S]*value="hrpuVolumeMicrodose"/,'Recovery and both distinct skill microdoses remain selectable outside the primary rotation');
@@ -2185,12 +2252,12 @@ assert.doesNotMatch(elements.progressCards.innerHTML,/Current run stage|Stage co
 assert.doesNotMatch(elements.progressGroups.innerHTML,/Current-stage completions/,'progress groups omit current-stage completion counts');
 assert.match(elements.progressGroups.innerHTML,/AFT(?: |-)?Tracker run history/i,'retained run metrics are clearly labeled as AFT Tracker history');
 
-elements.sessionDate={value:'2026-11-19'};
+elements.sessionDate={value:'2026-12-05'};
 evaluate(`activeProgramContext=currentProgramMeta();activeSessionDefinition=SESSIONS.strengthUpperAft;activeSavedExercises=[];editing=null`);
 const newV1523Strength1Workout=JSON.parse(evaluate('JSON.stringify(collectWorkoutItem())'));
 assert.equal(newV1523Strength1Workout.dayKey,'strengthUpperAft');
-assert.equal(newV1523Strength1Workout.programVersion,'1.5.28');
-assert.equal(newV1523Strength1Workout.programEffectiveDate,'2026-11-19');
+assert.equal(newV1523Strength1Workout.programVersion,'1.5.29');
+assert.equal(newV1523Strength1Workout.programEffectiveDate,'2026-12-05');
 assert.equal(newV1523Strength1Workout.activeRunStage,'');
 const newV1523Strength1Exercises=Object.fromEntries(newV1523Strength1Workout.prescriptionSnapshot.exercises.map(exercise=>[exercise.id,exercise]));
 assert.deepEqual(newV1523Strength1Exercises.handReleasePushups.prescribedReps,[20,10,10,10,10]);
@@ -2198,11 +2265,16 @@ assert.equal(newV1523Strength1Exercises.handReleasePushups.diagnosticRepSets,und
 assert.equal(newV1523Strength1Exercises.verticalPull.defaultVariation,'Machine lat pulldown');
 assert.equal(newV1523Strength1Exercises.verticalPull.targetLoad,undefined,'dual equipment-specific pulldown loads do not become a universal target');
 assert.deepEqual(newV1523Strength1Exercises.verticalPull.variations,['Machine lat pulldown','Seated lat pulldown','Modified standing lat pulldown','Assisted pull-up','Band-assisted pull-up']);
+assert.equal(newV1523Strength1Exercises.machineChestPress.targetLoad,undefined);
+assert.deepEqual(newV1523Strength1Exercises.machineChestPress.adherenceTarget,{kind:'reps',sets:2,minReps:10,maxReps:12});
+assert.equal(newV1523Strength1Exercises.chestFly,undefined);
+assert.equal(newV1523Strength1Exercises.tricepsPressdown,undefined);
 const newV1523Strength1RoundTripFixture={
- ...newV1523Strength1Workout,id:'synthetic-v1528-strength1-round-trip',updatedAt:'2026-11-19T18:00:00.000Z',notes:'Invented v1.5.28 Strength 1 snapshot fixture.',
+ ...newV1523Strength1Workout,id:'synthetic-v1529-strength1-round-trip',updatedAt:'2026-12-05T18:00:00.000Z',notes:'Invented v1.5.29 Strength 1 snapshot fixture.',
  exercises:[
   {exerciseId:'handReleasePushups',name:'Hand-release push-ups',prescription:newV1523Strength1Exercises.handReleasePushups.prescription,type:'body',sets:'5',reps:'20, 10, 10, 10, 10',rpe:'7',completed:true,notes:'Invented active exact-target result.'},
-  {exerciseId:'verticalPull',name:'Lat pulldown',prescription:newV1523Strength1Exercises.verticalPull.prescription,type:'weighted',unit:'lb',variation:'Machine lat pulldown',variationId:'machineLatPulldown',load:'110',sets:'3',reps:'8, 9, 10',rpe:'7',completed:true,notes:'Invented machine-specific result.'}
+  {exerciseId:'verticalPull',name:'Lat pulldown',prescription:newV1523Strength1Exercises.verticalPull.prescription,type:'weighted',unit:'lb',variation:'Machine lat pulldown',variationId:'machineLatPulldown',load:'110',sets:'3',reps:'8, 9, 10',rpe:'7',completed:true,notes:'Invented machine-specific result.'},
+  {exerciseId:'machineChestPress',name:'Machine chest press',prescription:newV1523Strength1Exercises.machineChestPress.prescription,type:'weighted',unit:'lb displayed',variation:'Chest-press machine',variationId:'machineChestPress',load:'55',sets:'2',reps:'10, 12',rpe:'6',completed:true,notes:'Invented conservative machine result.'}
  ]
 };
 const normalizedNewV1523Strength1=JSON.parse(evaluate(`JSON.stringify(normalizeEntry(${JSON.stringify(newV1523Strength1RoundTripFixture)}))`));
@@ -2210,25 +2282,25 @@ assert.deepEqual(normalizedNewV1523Strength1.prescriptionSnapshot,newV1523Streng
 assert.deepEqual(normalizedNewV1523Strength1.exercises,newV1523Strength1RoundTripFixture.exercises,'normalization preserves the existing result shape and selected machine identity');
 assert.equal(normalizedNewV1523Strength1.exercises[0].diagnosticRepSets,undefined,'the new active completed result has no diagnostic metadata');
 assert.equal(evaluate(`prescriptionAdherence(${JSON.stringify(newV1523Strength1Exercises.handReleasePushups)},${JSON.stringify(normalizedNewV1523Strength1.exercises[0])})`),'met');
-const editedNewV1523Strength1=JSON.parse(evaluate(`JSON.stringify(normalizeEntry({...${JSON.stringify(normalizedNewV1523Strength1)},notes:'Invented edited v1.5.28 Strength 1 note.'}))`));
+const editedNewV1523Strength1=JSON.parse(evaluate(`JSON.stringify(normalizeEntry({...${JSON.stringify(normalizedNewV1523Strength1)},notes:'Invented edited v1.5.29 Strength 1 note.'}))`));
 assert.deepEqual(editedNewV1523Strength1.prescriptionSnapshot,newV1523Strength1Workout.prescriptionSnapshot,'editing preserves the active exact HRPU targets and dual pulldown branches');
 const importedNewV1523Strength1=JSON.parse(evaluate(`JSON.stringify(normalizeEntry(JSON.parse(${JSON.stringify(JSON.stringify(newV1523Strength1RoundTripFixture))})))`));
-assert.deepEqual(importedNewV1523Strength1,normalizedNewV1523Strength1,'JSON import preserves the complete normalized v1.5.28 Strength 1 document');
+assert.deepEqual(importedNewV1523Strength1,normalizedNewV1523Strength1,'JSON import preserves the complete normalized v1.5.29 Strength 1 document');
 
-elements.sessionDate={value:'2026-11-19'};
+elements.sessionDate={value:'2026-12-05'};
 evaluate(`activeProgramContext=currentProgramMeta();activeSessionDefinition=SESSIONS.strengthLowerSdc;activeSavedExercises=[];editing=null`);
 const newV1523Strength3Workout=JSON.parse(evaluate('JSON.stringify(collectWorkoutItem())'));
 assert.equal(newV1523Strength3Workout.dayKey,'strengthLowerSdc');
-assert.equal(newV1523Strength3Workout.programVersion,'1.5.28','new primary workouts capture the synchronized program version');
-assert.equal(newV1523Strength3Workout.programEffectiveDate,'2026-11-19','new primary workouts capture the synchronized effective date');
-assert.equal(newV1523Strength3Workout.activeRunStage,'','new v1.5.28 strength workouts do not capture an AFT-managed run stage');
+assert.equal(newV1523Strength3Workout.programVersion,'1.5.29','new primary workouts capture the synchronized program version');
+assert.equal(newV1523Strength3Workout.programEffectiveDate,'2026-12-05','new primary workouts capture the synchronized effective date');
+assert.equal(newV1523Strength3Workout.activeRunStage,'','new v1.5.29 strength workouts do not capture an AFT-managed run stage');
 assert.equal(newV1523Strength3Workout.prescriptionSnapshot.sessionKey,'strengthLowerSdc');
 assert.equal(newV1523Strength3Workout.prescriptionSnapshot.label,'Strength 3 — Lower / Full Body and Push Support');
 assert.equal(newV1523Strength3Workout.prescriptionSnapshot.targetDuration,'Approximately 45–60 minutes');
 assert.equal(newV1523Strength3Workout.prescriptionSnapshot.targetSessionRpe,'6–8');
 const newV1523Strength3Exercises=Object.fromEntries(newV1523Strength3Workout.prescriptionSnapshot.exercises.map(exercise=>[exercise.id,exercise]));
-assert.equal(newV1523Strength3Exercises.sidePlank,undefined,'new v1.5.28 snapshots keep side plank retired');
-assert.equal(newV1523Strength3Exercises.gymConditioningCircuit,undefined,'new v1.5.28 snapshots omit routine SDC');
+assert.equal(newV1523Strength3Exercises.sidePlank,undefined,'new v1.5.29 snapshots keep side plank retired');
+assert.equal(newV1523Strength3Exercises.gymConditioningCircuit,undefined,'new v1.5.29 snapshots omit routine SDC');
 assert.deepEqual(newV1523Strength3Exercises.handReleasePushups.prescribedReps,[8,8]);
 assert.equal(newV1523Strength3Exercises.handReleasePushups.targetRpe,'5–6');
 assert.equal(newV1523Strength3Exercises.standingCalfRaise.prescription,'Body weight for 2 × 10 each side');
@@ -2239,59 +2311,70 @@ assert.equal(newV1523Strength3Exercises.hammerCurl.prescription,'Next smallest c
 assert.equal(newV1523Strength3Exercises.hammerCurl.targetLoad,30);
 assert.equal(newV1523Strength3Exercises.hammerCurl.targetLoadVariation,'Dumbbell hammer curl');
 assert.deepEqual(newV1523Strength3Exercises.hammerCurl.variationUnits,{'Dumbbell hammer curl':'lb per hand','Rope cable hammer curl':'lb total'});
+assert.equal(newV1523Strength3Exercises.assistedDip.unit,'lb assistance');
+assert.equal(newV1523Strength3Exercises.assistedDip.targetLoad,77);
+assert.equal(newV1523Strength3Exercises.overheadTricepsExtension,undefined);
 const newV1523Strength3RoundTripFixture={
- ...newV1523Strength3Workout,id:'synthetic-v1528-strength3-round-trip',updatedAt:'2026-11-19T18:00:00.000Z',notes:'Invented v1.5.28 Strength 3 snapshot fixture.',
+ ...newV1523Strength3Workout,id:'synthetic-v1529-strength3-round-trip',updatedAt:'2026-12-05T18:00:00.000Z',notes:'Invented v1.5.29 Strength 3 snapshot fixture.',
  exercises:[
   {exerciseId:'handReleasePushups',name:'Hand-release push-ups',type:'body',sets:'2',reps:'8, 8',rpe:'5',completed:true,notes:'Invented current push-up result.'},
   {exerciseId:'standingCalfRaise',name:'Supported standing calf raise',type:'weighted',unit:'lb total',variation:'Supported single-leg calf raise',variationId:'supportedingleegalfaise',sets:'2',reps:'10, 10',rpe:'6',completed:true,notes:'Invented body-weight calf-raise result.'},
-  {exerciseId:'hammerCurl',name:'Hammer curl',type:'weighted',unit:'lb per hand',variation:'Dumbbell hammer curl',variationId:'dumbbellHammerCurl',load:'30',sets:'2',reps:'10, 10',rpe:'7',completed:true,notes:'Invented current hammer-curl result.'}
+  {exerciseId:'hammerCurl',name:'Hammer curl',type:'weighted',unit:'lb per hand',variation:'Dumbbell hammer curl',variationId:'dumbbellHammerCurl',load:'30',sets:'2',reps:'10, 10',rpe:'7',completed:true,notes:'Invented current hammer-curl result.'},
+  {exerciseId:'assistedDip',name:'Assisted chest dip',type:'weighted',unit:'lb assistance',variation:'Assisted chest dip',variationId:'assistedChestDip',load:'77',totalLoad:'77',sets:'2',reps:'8, 8',rpe:'6',completed:true,notes:'Invented positive-assistance result.'}
  ]
 };
 const normalizedNewV1523Strength3=JSON.parse(evaluate(`JSON.stringify(normalizeEntry(${JSON.stringify(newV1523Strength3RoundTripFixture)}))`));
-assert.deepEqual(normalizedNewV1523Strength3.prescriptionSnapshot,newV1523Strength3Workout.prescriptionSnapshot,'normalization preserves the exact v1.5.28 Strength 3 prescription snapshot');
-assert.deepEqual(normalizedNewV1523Strength3.exercises,newV1523Strength3RoundTripFixture.exercises,'normalization preserves every invented v1.5.28 Strength 3 result');
+assert.deepEqual(normalizedNewV1523Strength3.prescriptionSnapshot,newV1523Strength3Workout.prescriptionSnapshot,'normalization preserves the exact v1.5.29 Strength 3 prescription snapshot');
+assert.deepEqual(normalizedNewV1523Strength3.exercises,newV1523Strength3RoundTripFixture.exercises,'normalization preserves every invented v1.5.29 Strength 3 result');
 const normalizedNewV1523Strength3Results=Object.fromEntries(normalizedNewV1523Strength3.exercises.map(exercise=>[exercise.exerciseId,exercise]));
 assert.equal(evaluate(`prescriptionAdherence(${JSON.stringify(newV1523Strength3Exercises.handReleasePushups)},${JSON.stringify(normalizedNewV1523Strength3Results.handReleasePushups)})`),'met');
 assert.equal(evaluate(`prescriptionAdherence(${JSON.stringify(newV1523Strength3Exercises.standingCalfRaise)},${JSON.stringify(normalizedNewV1523Strength3Results.standingCalfRaise)})`),'met');
-const editedNewV1523Strength3=JSON.parse(evaluate(`JSON.stringify(normalizeEntry({...${JSON.stringify(normalizedNewV1523Strength3)},notes:'Invented edited v1.5.28 Strength 3 note.'}))`));
-assert.deepEqual(editedNewV1523Strength3.prescriptionSnapshot,newV1523Strength3Workout.prescriptionSnapshot,'editing preserves the exact v1.5.28 Strength 3 calf and HRPU targets');
+const editedNewV1523Strength3=JSON.parse(evaluate(`JSON.stringify(normalizeEntry({...${JSON.stringify(normalizedNewV1523Strength3)},notes:'Invented edited v1.5.29 Strength 3 note.'}))`));
+assert.deepEqual(editedNewV1523Strength3.prescriptionSnapshot,newV1523Strength3Workout.prescriptionSnapshot,'editing preserves the exact v1.5.29 Strength 3 targets');
 assert.deepEqual(editedNewV1523Strength3.exercises.find(exercise=>exercise.exerciseId==='standingCalfRaise'),newV1523Strength3RoundTripFixture.exercises[1],'editing preserves the complete calf result');
 const importedNewV1523Strength3=JSON.parse(evaluate(`JSON.stringify(normalizeEntry(JSON.parse(${JSON.stringify(JSON.stringify(newV1523Strength3RoundTripFixture))})))`));
-assert.deepEqual(importedNewV1523Strength3.prescriptionSnapshot,newV1523Strength3Workout.prescriptionSnapshot,'JSON import preserves the active v1.5.28 Strength 3 calf and HRPU arrays');
-assert.deepEqual(importedNewV1523Strength3.exercises,newV1523Strength3RoundTripFixture.exercises,'JSON import preserves the invented active v1.5.28 Strength 3 results');
+assert.deepEqual(importedNewV1523Strength3.prescriptionSnapshot,newV1523Strength3Workout.prescriptionSnapshot,'JSON import preserves the active v1.5.29 Strength 3 arrays');
+assert.deepEqual(importedNewV1523Strength3.exercises,newV1523Strength3RoundTripFixture.exercises,'JSON import preserves the invented active v1.5.29 Strength 3 results');
 
-elements.sessionDate={value:'2026-11-19'};
+elements.sessionDate={value:'2026-12-05'};
 evaluate(`activeProgramContext=currentProgramMeta();activeSessionDefinition=SESSIONS.strengthHeavyCarry;activeSavedExercises=[];editing=null`);
 const newV1523Strength2Workout=JSON.parse(evaluate('JSON.stringify(collectWorkoutItem())'));
 assert.equal(newV1523Strength2Workout.dayKey,'strengthHeavyCarry');
-assert.equal(newV1523Strength2Workout.programVersion,'1.5.28');
-assert.equal(newV1523Strength2Workout.programEffectiveDate,'2026-11-19');
+assert.equal(newV1523Strength2Workout.programVersion,'1.5.29');
+assert.equal(newV1523Strength2Workout.programEffectiveDate,'2026-12-05');
 const newV1523Strength2Exercises=Object.fromEntries(newV1523Strength2Workout.prescriptionSnapshot.exercises.map(exercise=>[exercise.id,exercise]));
 assert.deepEqual(newV1523Strength2Exercises.handReleasePushups.prescribedReps,[8,8,8]);
 assert.equal(newV1523Strength2Exercises.handReleasePushups.targetRpe,'5–6');
-assert.equal(newV1523Strength2Exercises.loadedCarry.coachingNotes,'Aim for approximately 40 yd per trip. Keep 45 lb per hand as the primary loaded-carry and grip exposure. Do not progress load, distance, or trips.');
+assert.equal(newV1523Strength2Exercises.horizontalPress.targetLoad,45);
+assert.equal(newV1523Strength2Exercises.seatedLegCurl.targetLoad,77);
+assert.equal(newV1523Strength2Exercises.seatedLegCurl.optional,true);
+assert.equal(newV1523Strength2Exercises.loadedCarry.maxTrips,2);
+assert.match(newV1523Strength2Exercises.loadedCarry.coachingNotes,/exactly two trips.*Do not add trips, distance, or load automatically/i);
 assert.equal(newV1523Strength2Exercises.squatOrLegPress.defaultVariation,'Seated leg press');
 assert.equal(newV1523Strength2Exercises.squatOrLegPress.targetLoad,170.5);
 assert.deepEqual(newV1523Strength2Exercises.squatOrLegPress.adherenceTarget,{kind:'reps',sets:3,minReps:8,maxReps:10});
 const newV1523Strength2RoundTripFixture={
- ...newV1523Strength2Workout,id:'synthetic-v1528-strength2-round-trip',updatedAt:'2026-11-19T17:00:00.000Z',notes:'Invented v1.5.28 Strength 2 snapshot fixture.',
+ ...newV1523Strength2Workout,id:'synthetic-v1529-strength2-round-trip',updatedAt:'2026-12-05T17:00:00.000Z',notes:'Invented v1.5.29 Strength 2 snapshot fixture.',
  exercises:[
   {exerciseId:'deadlift',name:'Trap-bar deadlift',type:'weighted',unit:'lb',variation:'Trap / hex bar',variationId:'trapBar',load:'80',loadMode:'platesPerSide',barWeight:'45',sets:'3',reps:'5, 5, 5',rpe:'7',completed:true,notes:'Invented active 205-lb deadlift result.'},
   {exerciseId:'handReleasePushups',name:'Hand-release push-ups',type:'body',sets:'3',reps:'8, 8, 8',rpe:'5',completed:true,notes:'Invented current middle-exposure result.'},
   {exerciseId:'squatOrLegPress',name:'Leg press',type:'weighted',unit:'lb',variation:'Seated leg press',variationId:'seatedLegPress',load:'170.5',sets:'3',reps:'8, 10, 10',rpe:'7',completed:true,notes:'Invented exact same-machine confirmation result.'},
+  {exerciseId:'seatedLegCurl',name:'Seated leg curl',type:'weighted',unit:'lb displayed',variation:'Seated leg curl',variationId:'seatedLegCurl',load:'77',sets:'2',reps:'8, 8',rpe:'6',completed:true,notes:'Invented same-machine leg-curl result.'},
+  {exerciseId:'horizontalPress',name:'Dumbbell bench press',type:'weighted',unit:'lb per hand',variation:'Dumbbell bench press',variationId:'dumbbellBenchPress',load:'45',sets:'3',reps:'8, 8, 8',rpe:'7',completed:true,notes:'Invented dumbbell-bench result.'},
+  {exerciseId:'loadedCarry',name:'Farmer carry',type:'carry',unit:'lb per hand',variation:'Farmer carry',variationId:'farmerCarry',load:'50',sets:'2',distance:'40',rpe:'6',completed:true,notes:'Invented exact carry result.'},
   {exerciseId:'plank',name:'Front plank',type:'timed',sets:'3',times:'55, 55, 55',rpe:'6',completed:true,notes:'Invented active front-plank result.'}
  ]
 };
 assert.equal(newV1523Strength2RoundTripFixture.exercises[1].prescribedReps,undefined,'completed results keep the existing comma-separated reps shape');
 const normalizedNewV1523Strength2=JSON.parse(evaluate(`JSON.stringify(normalizeEntry(${JSON.stringify(newV1523Strength2RoundTripFixture)}))`));
-assert.deepEqual(normalizedNewV1523Strength2.prescriptionSnapshot,newV1523Strength2Workout.prescriptionSnapshot,'normalization preserves the exact v1.5.28 Strength 2 prescription snapshot');
-assert.deepEqual(normalizedNewV1523Strength2.exercises,newV1523Strength2RoundTripFixture.exercises,'normalization preserves every invented v1.5.28 Strength 2 result');
+assert.deepEqual(normalizedNewV1523Strength2.prescriptionSnapshot,newV1523Strength2Workout.prescriptionSnapshot,'normalization preserves the exact v1.5.29 Strength 2 prescription snapshot');
+assert.deepEqual(normalizedNewV1523Strength2.exercises,newV1523Strength2RoundTripFixture.exercises,'normalization preserves every invented v1.5.29 Strength 2 result');
 const importedNewV1523Strength2=JSON.parse(evaluate(`JSON.stringify(normalizeEntry(JSON.parse(${JSON.stringify(JSON.stringify(newV1523Strength2RoundTripFixture))})))`));
-assert.deepEqual(importedNewV1523Strength2.prescriptionSnapshot,newV1523Strength2Workout.prescriptionSnapshot,'JSON import preserves the active v1.5.28 Strength 2 deadlift, seated-machine branch, and plank target');
+assert.deepEqual(importedNewV1523Strength2.prescriptionSnapshot,newV1523Strength2Workout.prescriptionSnapshot,'JSON import preserves the active v1.5.29 Strength 2 targets');
 assert.equal(importedNewV1523Strength2.exercises.find(exercise=>exercise.exerciseId==='squatOrLegPress').variationId,'seatedLegPress');
 evaluate(`entries=[normalizeEntry(${JSON.stringify(newV1523Strength1RoundTripFixture)}),normalizeEntry(${JSON.stringify(newV1523Strength2RoundTripFixture)}),normalizeEntry(${JSON.stringify(newV1523Strength3RoundTripFixture)})]`);
 const newV1523Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
-assert.equal(newV1523Backup.currentProgram.version,'1.5.28');
+assert.equal(newV1523Backup.currentProgram.version,'1.5.29');
 assert.equal(newV1523Backup.version,11);
 assert.deepEqual(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthUpperAft').prescriptionSnapshot.exercises.find(exercise=>exercise.id==='handReleasePushups').prescribedReps,[20,10,10,10,10]);
 assert.equal(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthUpperAft').prescriptionSnapshot.exercises.find(exercise=>exercise.id==='handReleasePushups').diagnosticRepSets,undefined);
@@ -2305,29 +2388,41 @@ assert.equal(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthHeavyCar
 assert.equal(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthHeavyCarry').prescriptionSnapshot.exercises.find(exercise=>exercise.id==='squatOrLegPress').targetLoad,170.5);
 assert.deepEqual(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthHeavyCarry').prescriptionSnapshot.exercises.find(exercise=>exercise.id==='squatOrLegPress').adherenceTarget,{kind:'reps',sets:3,minReps:8,maxReps:10});
 assert.equal(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthHeavyCarry').exercises.find(exercise=>exercise.exerciseId==='squatOrLegPress').variationId,'seatedLegPress');
+assert.equal(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthHeavyCarry').exercises.find(exercise=>exercise.exerciseId==='seatedLegCurl').load,'77');
+assert.equal(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthHeavyCarry').exercises.find(exercise=>exercise.exerciseId==='horizontalPress').load,'45');
+assert.equal(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthHeavyCarry').exercises.find(exercise=>exercise.exerciseId==='loadedCarry').sets,'2');
 assert.deepEqual(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthHeavyCarry').prescriptionSnapshot.exercises.find(exercise=>exercise.id==='plank').prescribedTimes,['0:55','0:55','0:55']);
 assert.equal(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthHeavyCarry').exercises.find(exercise=>exercise.exerciseId==='plank').times,'55, 55, 55');
 assert.deepEqual(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthLowerSdc').prescriptionSnapshot.exercises.find(exercise=>exercise.id==='handReleasePushups').prescribedReps,[8,8]);
 assert.deepEqual(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthLowerSdc').prescriptionSnapshot.exercises.find(exercise=>exercise.id==='standingCalfRaise').prescribedReps,[10,10]);
 assert.equal(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthLowerSdc').exercises.find(exercise=>exercise.exerciseId==='standingCalfRaise').variationId,'supportedingleegalfaise');
-elements.exportFrom.value='2026-11-19';
-elements.exportTo.value='2026-11-19';
+assert.equal(newV1523Backup.entries.find(entry=>entry.dayKey==='strengthLowerSdc').exercises.find(exercise=>exercise.exerciseId==='assistedDip').load,'77');
+elements.exportFrom.value='2026-12-05';
+elements.exportTo.value='2026-12-05';
 const newV1523Markdown=evaluate('buildMd()');
 assert.match(newV1523Markdown,/Strength 1 — Upper Body and AFT Calisthenics[\s\S]*Hand-release push-ups[\s\S]*Planned: Set 1: 20 continuous reps; Sets 2–5: 10 reps[\s\S]*Completed result: 5 sets · reps 20, 10, 10, 10, 10/,'current export preserves the active exact HRPU prescription and result');
 assert.match(newV1523Markdown,/Completed result: Machine lat pulldown · 110 lb/,'current export preserves the selected machine branch and load');
+assert.match(newV1523Markdown,/Machine chest press[\s\S]*Completed result: Chest-press machine · 55 lb displayed/,'current export preserves the new setup-specific press result without inventing a target load');
 assert.match(newV1523Markdown,/Strength 2 — Heavy Strength and Carries[\s\S]*Trap-bar deadlift[\s\S]*Planned: 205 lb total for 3 × 5[\s\S]*Completed result: Trap \/ hex bar · 205 lb total/,'current export preserves the active 205-lb target and 45-lb-bar-plus-80-lb-per-side result');
 assert.match(newV1523Markdown,/Strength 2 — Heavy Strength and Carries[\s\S]*Leg press[\s\S]*Planned: 170\.5 lb displayed on the same exact seated leg-press machine\/setup for 3 × 8–10[\s\S]*Completed result: Seated leg press · 170\.5 lb/,'current export preserves the exact seated branch and displayed load');
+assert.match(newV1523Markdown,/Seated leg curl[\s\S]*Completed result: Seated leg curl · 77 lb displayed/,'current export preserves the optional same-machine leg-curl result');
+assert.match(newV1523Markdown,/Dumbbell bench press[\s\S]*Completed result: Dumbbell bench press · 45 lb per hand/,'current export preserves the 45-lb-per-hand bench result');
+assert.match(newV1523Markdown,/Farmer carry[\s\S]*Completed result: 2 trips × 40 yd · 50 lb\/hand/,'current export preserves the exact two-trip farmer-carry result');
 assert.match(newV1523Markdown,/Strength 2 — Heavy Strength and Carries[\s\S]*Front plank[\s\S]*Planned: 3 × 55 sec[\s\S]*Completed result: 3 sets · times 55 sec, 55 sec, 55 sec/,'current export preserves the active Strength 2 plank target and result');
 assert.doesNotMatch(newV1523Markdown,/Seated leg press · 170\.5 lb plates total|Seated leg press · 170\.5 lb\/side/);
 assert.match(newV1523Markdown,/Strength 3 — Lower \/ Full Body and Push Support[\s\S]*Hand-release push-ups[\s\S]*Planned: 2 × 8/,'current export preserves the Strength 3 exact HRPU prescription');
 assert.match(newV1523Markdown,/Strength 3 — Lower \/ Full Body and Push Support[\s\S]*Supported standing calf raise[\s\S]*Planned: Body weight for 2 × 10 each side[\s\S]*Completed result: Supported single-leg calf raise · 2 sets · reps 10, 10 · RPE 6/,'current export preserves the body-weight calf prescription, variation, result, and RPE');
-assert.doesNotMatch(newV1523Markdown,/Gym conditioning circuit/,'current v1.5.28 Strength 3 exports contain no routine SDC circuit');
+assert.match(newV1523Markdown,/Assisted chest dip[\s\S]*Completed result: Assisted chest dip · 77 lb assistance · 2 sets · reps 8, 8/,'current export preserves positive assistance without negative or tonnage math');
+assert.doesNotMatch(newV1523Markdown,/Gym conditioning circuit/,'current v1.5.29 Strength 3 exports contain no routine SDC circuit');
+assert.doesNotMatch(newV1523Markdown,/Completed result: [^\n]*(?:-77 lb|77 lb total)[^\n]*Assisted chest dip/i);
 const newV1523Csv=evaluate('buildCsv()');
 assert.match(newV1523Csv,/"Seated leg press","seatedLegPress","170\.5"/,'CSV preserves the seated stable identity and displayed load');
 assert.match(newV1523Csv,/"plank","Front plank","3 × 55 sec"/,'CSV preserves the active Strength 2 plank prescription');
 assert.match(newV1523Csv,/"standingCalfRaise","Supported standing calf raise","Body weight for 2 × 10 each side"[\s\S]*"Supported single-leg calf raise","supportedingleegalfaise"/,'CSV preserves the calf definition and stable variation identity');
+assert.match(newV1523Csv,/"assistedDip","Assisted chest dip","77 lb assistance on the same exact assisted-dip machine for 2 × 8"[^\n]*"Assisted chest dip","assistedChestDip","77","","","","77"[^\n]*"Assisted chest dip · 77 lb assistance/,'CSV preserves positive assistance as entered');
+assert.doesNotMatch(newV1523Csv,/"-77"|"77 lb total/);
 assert.doesNotMatch(newV1523Csv,/170\.5 lb plates total|carriage excluded/);
-assert.equal(evaluate(`persistEntries('Before synthetic v1.5.28 persistence test')`),true);
+assert.equal(evaluate(`persistEntries('Before synthetic v1.5.29 persistence test')`),true);
 const reloadedNewV1523=JSON.parse(evaluate('JSON.stringify(loadEntries())'));
 assert.deepEqual(reloadedNewV1523.find(entry=>entry.dayKey==='strengthUpperAft').prescriptionSnapshot,newV1523Strength1Workout.prescriptionSnapshot,'local persistence preserves the active exact HRPU target and dual pulldown metadata');
 assert.equal(reloadedNewV1523.find(entry=>entry.dayKey==='strengthUpperAft').exercises.find(exercise=>exercise.exerciseId==='verticalPull').variationId,'machineLatPulldown');
@@ -2341,6 +2436,94 @@ assert.equal(reloadedNewV1523.find(entry=>entry.dayKey==='strengthHeavyCarry').e
 assert.equal(reloadedNewV1523.find(entry=>entry.dayKey==='strengthHeavyCarry').exercises.find(exercise=>exercise.exerciseId==='plank').times,'55, 55, 55');
 assert.deepEqual(reloadedNewV1523.find(entry=>entry.dayKey==='strengthLowerSdc').prescriptionSnapshot,newV1523Strength3Workout.prescriptionSnapshot,'local persistence preserves the active Strength 3 calf, exact HRPU array, and circuit removal');
 assert.deepEqual(reloadedNewV1523.find(entry=>entry.dayKey==='strengthLowerSdc').exercises.find(exercise=>exercise.exerciseId==='standingCalfRaise'),newV1523Strength3RoundTripFixture.exercises[1],'local persistence preserves the complete calf result');
+
+const historicalV1528Snapshots={
+ strengthUpperAft:JSON.parse(evaluate('JSON.stringify(frozenV1528Strength1Snapshot())')),
+ strengthHeavyCarry:JSON.parse(evaluate('JSON.stringify(frozenV1528Strength2Snapshot())')),
+ strengthLowerSdc:JSON.parse(evaluate('JSON.stringify(frozenV1528Strength3Snapshot())'))
+};
+assert.deepEqual(historicalV1528Snapshots.strengthUpperAft.exercises.map(exercise=>exercise.id),[
+ 'handReleasePushups','verticalPull','overheadPress','chestSupportedRow','lateralRaise','chestFly','trunkStability','preacherCurl','tricepsPressdown'
+]);
+assert.deepEqual(historicalV1528Snapshots.strengthHeavyCarry.exercises.map(exercise=>exercise.id),[
+ 'deadlift','handReleasePushups','squatOrLegPress','horizontalPress','seatedRow','loadedCarry','plank'
+]);
+assert.equal(historicalV1528Snapshots.strengthHeavyCarry.exercises.find(exercise=>exercise.id==='loadedCarry').maxTrips,undefined,'the immutable v1.5.28 carry has no maximum-trip field');
+assert.deepEqual(historicalV1528Snapshots.strengthLowerSdc.exercises.map(exercise=>exercise.id),[
+ 'romanianDeadlift','squatPattern','handReleasePushups','inclinePress','oneArmRow','singleLegStrength','standingCalfRaise','plank','hammerCurl','overheadTricepsExtension'
+]);
+
+const historicalV1528Results={
+ strengthUpperAft:[
+  {exerciseId:'chestFly',name:'Cable fly / pec deck',prescription:historicalV1528Snapshots.strengthUpperAft.exercises.find(exercise=>exercise.id==='chestFly').prescription,type:'weighted',unit:'lb total',variation:'Pec deck / machine fly',variationId:'pecDeckMachineFly',load:'88',sets:'2',reps:'10, 10',rpe:'8',completed:true,notes:'Invented historical fly result.'},
+  {exerciseId:'tricepsPressdown',name:'Cable triceps pressdown',prescription:historicalV1528Snapshots.strengthUpperAft.exercises.find(exercise=>exercise.id==='tricepsPressdown').prescription,type:'weighted',unit:'lb total',load:'88',sets:'2',reps:'10, 10',rpe:'8',completed:true,notes:'Invented historical pressdown result.'}
+ ],
+ strengthHeavyCarry:[
+  {exerciseId:'horizontalPress',name:'Dumbbell bench press',prescription:historicalV1528Snapshots.strengthHeavyCarry.exercises.find(exercise=>exercise.id==='horizontalPress').prescription,type:'weighted',unit:'lb per hand',variation:'Dumbbell bench press',variationId:'dumbbellBenchPress',load:'40',sets:'3',reps:'8, 8, 8',rpe:'7',completed:true,notes:'Invented historical bench result.'},
+  {exerciseId:'loadedCarry',name:'Farmer carry',prescription:historicalV1528Snapshots.strengthHeavyCarry.exercises.find(exercise=>exercise.id==='loadedCarry').prescription,type:'carry',unit:'lb per hand',variation:'Farmer carry',variationId:'farmerCarry',load:'45',sets:'4',distance:'40',rpe:'7',completed:true,notes:'Invented historical carry result.'}
+ ],
+ strengthLowerSdc:[
+  {exerciseId:'overheadTricepsExtension',name:'Overhead cable triceps extension',prescription:historicalV1528Snapshots.strengthLowerSdc.exercises.find(exercise=>exercise.id==='overheadTricepsExtension').prescription,type:'weighted',unit:'lb total',variation:'Rope overhead cable extension',variationId:'ropeOverheadCableExtension',load:'121',sets:'2',reps:'10, 10',rpe:'8',completed:true,notes:'Invented historical overhead-extension result.'}
+ ]
+};
+
+const historicalV1528Entries=Object.entries(historicalV1528Snapshots).flatMap(([dayKey,prescriptionSnapshot],dayIndex)=>{
+ const base={
+  id:`synthetic-v1528-${dayKey}`,date:'2026-11-19',updatedAt:`2026-11-19T1${dayIndex}:00:00.000Z`,
+  dayKey,dayLabel:prescriptionSnapshot.label,sessionType:'primary',advancesPrimaryRotation:true,
+  programId:newV1523Strength1Workout.programId,programName:newV1523Strength1Workout.programName,programVersion:'1.5.28',programEffectiveDate:'2026-11-19',activeRunStage:'',
+  prescriptionSnapshot,exercises:historicalV1528Results[dayKey],notes:'Invented immutable v1.5.28 compatibility fixture.'
+ };
+ const snapshotless=JSON.parse(JSON.stringify(base));
+ snapshotless.id+=`-snapshotless`;
+ snapshotless.updatedAt=`2026-11-19T2${dayIndex}:00:00.000Z`;
+ snapshotless.notes='Invented immutable snapshotless v1.5.28 compatibility fixture.';
+ delete snapshotless.prescriptionSnapshot;
+ return [base,snapshotless];
+});
+
+const normalizedHistoricalV1528Entries=historicalV1528Entries.map(entry=>JSON.parse(evaluate(`JSON.stringify(normalizeEntry(${JSON.stringify(entry)}))`)));
+normalizedHistoricalV1528Entries.forEach((entry,index)=>{
+ const original=historicalV1528Entries[index];
+ assert.deepEqual(entry.exercises,original.exercises,'v1.5.28 result data normalizes without mutation');
+ assert.deepEqual(entry.prescriptionSnapshot,original.prescriptionSnapshot,'v1.5.28 snapshot presence and contents remain immutable');
+ const definition=JSON.parse(evaluate(`JSON.stringify(definitionForSavedEntry(${JSON.stringify(entry)}))`));
+ const ids=definition.exercises.map(exercise=>exercise.id);
+ assert.equal(ids.some(id=>['machineChestPress','seatedLegCurl','assistedDip'].includes(id)),false,'active v1.5.29 exercises are never synthesized into v1.5.28 history');
+});
+
+const historicalV1528SnapshotlessDefinitions=Object.fromEntries(normalizedHistoricalV1528Entries
+ .filter(entry=>!entry.prescriptionSnapshot)
+ .map(entry=>[entry.dayKey,JSON.parse(evaluate(`JSON.stringify(definitionForSavedEntry(${JSON.stringify(entry)}))`))]));
+assert.deepEqual(historicalV1528SnapshotlessDefinitions.strengthUpperAft.exercises.map(exercise=>exercise.id),['chestFly','tricepsPressdown']);
+assert.deepEqual(historicalV1528SnapshotlessDefinitions.strengthHeavyCarry.exercises.map(exercise=>exercise.id),['horizontalPress','loadedCarry']);
+assert.deepEqual(historicalV1528SnapshotlessDefinitions.strengthLowerSdc.exercises.map(exercise=>exercise.id),['overheadTricepsExtension']);
+assert.equal(historicalV1528SnapshotlessDefinitions.strengthUpperAft.exercises.find(exercise=>exercise.id==='chestFly').variations.includes('Pec deck / machine fly'),true,'retired fly logging options remain available for editing');
+assert.equal(historicalV1528SnapshotlessDefinitions.strengthLowerSdc.exercises.find(exercise=>exercise.id==='overheadTricepsExtension').variations.includes('Rope overhead cable extension'),true,'retired extension logging options remain available for editing');
+assert.equal(evaluate(`prescriptionAdherence(${JSON.stringify(historicalV1528Snapshots.strengthHeavyCarry.exercises.find(exercise=>exercise.id==='loadedCarry'))},{type:'carry',load:'45',sets:'5',distance:'40',completed:true})`),'met','historical carry grading remains unchanged without the new definition-local maximum');
+
+evaluate(`entries=${JSON.stringify(normalizedHistoricalV1528Entries)}`);
+const historicalV1528Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
+assert.equal(historicalV1528Backup.currentProgram.version,'1.5.29');
+assert.equal(historicalV1528Backup.entries.length,6);
+assert.deepEqual(historicalV1528Backup.entries.map(entry=>entry.programVersion),Array(6).fill('1.5.28'));
+assert.equal(evaluate(`persistEntries('Before synthetic v1.5.28 compatibility persistence test')`),true);
+const reloadedHistoricalV1528=JSON.parse(evaluate('JSON.stringify(loadEntries())'));
+const expectedReloadedHistoricalV1528=[...normalizedHistoricalV1528Entries].sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+assert.deepEqual(reloadedHistoricalV1528,expectedReloadedHistoricalV1528,'local persistence round-trips snapshot-backed and snapshotless v1.5.28 entries');
+elements.exportFrom.value='2026-11-19';
+elements.exportTo.value='2026-11-19';
+const historicalV1528Markdown=evaluate('buildMd()');
+const historicalV1528Csv=evaluate('buildCsv()');
+assert.match(historicalV1528Markdown,/Cable fly \/ pec deck[\s\S]*Pec deck \/ machine fly · 88 lb total/);
+assert.match(historicalV1528Markdown,/Dumbbell bench press[\s\S]*40 lb\/hand/);
+assert.match(historicalV1528Markdown,/Farmer carry[\s\S]*4 trips × 40 yd · 45 lb\/hand/);
+assert.match(historicalV1528Markdown,/Overhead cable triceps extension[\s\S]*Rope overhead cable extension · 121 lb total/);
+assert.doesNotMatch(historicalV1528Markdown,/Machine chest press|Seated leg curl|Assisted chest dip/);
+assert.match(historicalV1528Csv,/"chestFly","Cable fly \/ pec deck"/);
+assert.match(historicalV1528Csv,/"loadedCarry","Farmer carry","45 lb per hand for 4 trips of approximately 40 yd"/);
+assert.match(historicalV1528Csv,/"overheadTricepsExtension","Overhead cable triceps extension"/);
+assert.doesNotMatch(historicalV1528Csv,/machineChestPress|seatedLegCurl|assistedDip/);
 
 const historicalV1527Strength2Snapshot=JSON.parse(evaluate('JSON.stringify(frozenV1527Strength2Snapshot())'));
 const historicalV1527LegPress=historicalV1527Strength2Snapshot.exercises.find(exercise=>exercise.id==='squatOrLegPress');
@@ -2385,14 +2568,14 @@ assert.equal(evaluate(`prescriptionAdherence(${currentActiveStrength2LegPress},$
 const editedSnapshotBackedNov18V1527Strength2=JSON.parse(evaluate(`JSON.stringify(normalizeEntry({...${JSON.stringify(normalizedSnapshotBackedNov18V1527Strength2)},notes:'Invented edited snapshot-backed v1.5.27 note.'}))`));
 const editedSnapshotlessNov18V1527Strength2=JSON.parse(evaluate(`JSON.stringify(normalizeEntry({...${JSON.stringify(normalizedSnapshotlessNov18V1527Strength2)},notes:'Invented edited snapshotless v1.5.27 note.'}))`));
 assert.deepEqual(editedSnapshotBackedNov18V1527Strength2.prescriptionSnapshot,historicalV1527Strength2Snapshot,'editing preserves the frozen v1.5.27 snapshot');
-assert.equal(editedSnapshotlessNov18V1527Strength2.prescriptionSnapshot,undefined,'editing does not synthesize a v1.5.28 snapshot into snapshotless v1.5.27 history');
+assert.equal(editedSnapshotlessNov18V1527Strength2.prescriptionSnapshot,undefined,'editing does not synthesize a current snapshot into snapshotless v1.5.27 history');
 assert.equal(editedSnapshotlessNov18V1527Strength2.exercises[0].targetLoad,165);
 const importedSnapshotBackedNov18V1527Strength2=JSON.parse(evaluate(`JSON.stringify(normalizeEntry(JSON.parse(${JSON.stringify(JSON.stringify(syntheticSnapshotBackedNov18V1527Strength2))})))`));
 const importedSnapshotlessNov18V1527Strength2=JSON.parse(evaluate(`JSON.stringify(normalizeEntry(JSON.parse(${JSON.stringify(JSON.stringify(syntheticSnapshotlessNov18V1527Strength2))})))`));
 assert.deepEqual(importedSnapshotBackedNov18V1527Strength2,normalizedSnapshotBackedNov18V1527Strength2,'JSON import preserves the complete snapshot-backed v1.5.27 document');
 assert.deepEqual(importedSnapshotlessNov18V1527Strength2,normalizedSnapshotlessNov18V1527Strength2,'JSON import preserves the complete snapshotless v1.5.27 document');
 
-const historicalV1527Strength3Snapshot=JSON.parse(JSON.stringify(newV1523Strength3Workout.prescriptionSnapshot));
+const historicalV1527Strength3Snapshot=JSON.parse(evaluate('JSON.stringify(frozenV1528Strength3Snapshot())'));
 const historicalV1527CalfRaise=historicalV1527Strength3Snapshot.exercises.find(exercise=>exercise.id==='standingCalfRaise');
 const syntheticSnapshotBackedNov18V1527Strength3={
  ...newV1523Strength3Workout,id:'synthetic-snapshot-backed-nov18-v1527-strength3',date:'2026-11-18',updatedAt:'2026-11-18T18:05:00.000Z',
@@ -2418,7 +2601,7 @@ assert.equal((nov18V1527Markdown.match(/Completed result: Seated leg press · 17
 assert.match(nov18V1527Markdown,/Supported standing calf raise[\s\S]*Planned: Body weight for 2 × 10 each side[\s\S]*Completed result: Supported single-leg calf raise · 2 sets · reps 10, 10/,'v1.5.27 history retains its calf prescription and result');
 assert.doesNotMatch(nov18V1527Markdown,/Planned: 170\.5 lb displayed on the same exact seated leg-press machine\/setup/,'frozen v1.5.27 history never inherits the active exact prescription');
 const nov18V1527Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
-assert.equal(nov18V1527Backup.currentProgram.version,'1.5.28');
+assert.equal(nov18V1527Backup.currentProgram.version,'1.5.29');
 assert.equal(nov18V1527Backup.version,11);
 assert.equal(nov18V1527Backup.entries.find(entry=>entry.id===syntheticSnapshotBackedNov18V1527Strength2.id).prescriptionSnapshot.exercises.find(exercise=>exercise.id==='squatOrLegPress').targetLoad,165);
 assert.equal(nov18V1527Backup.entries.find(entry=>entry.id===syntheticSnapshotBackedNov18V1527Strength2.id).prescriptionSnapshot.exercises.find(exercise=>exercise.id==='squatOrLegPress').adherenceTarget,undefined);
@@ -2431,7 +2614,7 @@ assert.equal(reloadedNov18V1527.find(entry=>entry.id===syntheticSnapshotBackedNo
 assert.equal(reloadedNov18V1527.find(entry=>entry.id===syntheticSnapshotlessNov18V1527Strength2.id).exercises[0].targetLoad,165,'local persistence preserves snapshotless v1.5.27 target metadata');
 assert.ok(reloadedNov18V1527.find(entry=>entry.id===syntheticSnapshotBackedNov18V1527Strength3.id).prescriptionSnapshot.exercises.some(exercise=>exercise.id==='standingCalfRaise'),'local persistence preserves v1.5.27 calf history');
 
-const historicalV1526Strength3Snapshot=JSON.parse(JSON.stringify(newV1523Strength3Workout.prescriptionSnapshot));
+const historicalV1526Strength3Snapshot=JSON.parse(evaluate('JSON.stringify(frozenV1528Strength3Snapshot())'));
 historicalV1526Strength3Snapshot.exercises=historicalV1526Strength3Snapshot.exercises.filter(exercise=>exercise.id!=='standingCalfRaise');
 const historicalV1526Strength3Results=historicalV1526Strength3Snapshot.exercises.map(exercise=>({
  exerciseId:exercise.id,name:exercise.name,prescription:exercise.prescription,type:exercise.type,unit:exercise.unit,
@@ -2472,7 +2655,7 @@ assert.equal(editedSnapshotlessNov16V1526Strength3.prescriptionSnapshot,undefine
 assert.deepEqual(editedSnapshotlessNov16V1526Strength3.exercises.map(exercise=>exercise.exerciseId),expectedV1526Strength3Order);
 evaluate(`entries=[normalizeEntry(${JSON.stringify(normalizedSnapshotBackedNov16V1526Strength3)}),normalizeEntry(${JSON.stringify(normalizedSnapshotlessNov16V1526Strength3)})]`);
 const nov16V1526Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
-assert.equal(nov16V1526Backup.currentProgram.version,'1.5.28');
+assert.equal(nov16V1526Backup.currentProgram.version,'1.5.29');
 assert.equal(nov16V1526Backup.version,11);
 assert.deepEqual(nov16V1526Backup.entries.map(entry=>entry.exercises.map(exercise=>exercise.exerciseId)),[expectedV1526Strength3Order,expectedV1526Strength3Order]);
 elements.exportFrom.value='2026-11-16';
@@ -2559,7 +2742,7 @@ assert.match(nov4V1524Csv,/"Trap \/ hex bar","trapBar","75","platesPerSide","75"
 assert.equal((nov4V1524Csv.match(/"Trap \/ hex bar","trapBar","75","platesPerSide","75","45","195"/g)||[]).length,2,'CSV preserves the plate representation for both historical compatibility paths');
 const nov4V1524Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
 assert.equal(nov4V1524Backup.version,11);
-assert.equal(nov4V1524Backup.currentProgram.version,'1.5.28');
+assert.equal(nov4V1524Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(nov4V1524Backup.entries.find(entry=>entry.id===syntheticNov4V1524Strength2.id).prescriptionSnapshot,historicalV1524Strength2Snapshot);
 assert.equal(nov4V1524Backup.entries.find(entry=>entry.id===syntheticSnapshotlessNov4V1524.id).prescriptionSnapshot,undefined);
 assert.equal(nov4V1524Backup.entries.find(entry=>entry.id===syntheticSnapshotlessNov4V1524.id).exercises[0].targetLoad,195);
@@ -2651,7 +2834,7 @@ assert.match(nov10V1525Csv,/"1\.5\.25"/);
 assert.equal((nov10V1525Csv.match(/"Seated leg press","seatedLegPress","154"/g)||[]).length,2,'CSV preserves both v1.5.25 seated-machine identities and loads');
 assert.equal((nov10V1525Csv.match(/"plank","Front plank","3 × 50 sec"/g)||[]).length,2,'CSV preserves both v1.5.25 plank prescriptions');
 const nov10V1525Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
-assert.equal(nov10V1525Backup.currentProgram.version,'1.5.28');
+assert.equal(nov10V1525Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(nov10V1525Backup.entries.find(entry=>entry.id===syntheticNov10V1525Strength2.id).prescriptionSnapshot,historicalV1525Strength2Snapshot);
 assert.equal(nov10V1525Backup.entries.find(entry=>entry.id===syntheticSnapshotlessNov10V1525.id).prescriptionSnapshot,undefined);
 assert.equal(nov10V1525Backup.entries.find(entry=>entry.id===syntheticSnapshotlessNov10V1525.id).exercises[0].targetLoad,154);
@@ -2665,7 +2848,7 @@ assert.equal(reloadedNov10V1525.find(entry=>entry.id===syntheticSnapshotlessNov1
 assert.equal(reloadedNov10V1525.find(entry=>entry.id===syntheticSnapshotlessNov10V1525.id).exercises[0].targetLoad,154);
 assert.deepEqual(reloadedNov10V1525.find(entry=>entry.id===syntheticSnapshotlessNov10V1525.id).exercises[1].prescribedTimes,['0:50','0:50','0:50']);
 
-const historicalV1523Strength1Snapshot=JSON.parse(JSON.stringify(newV1523Strength1Workout.prescriptionSnapshot));
+const historicalV1523Strength1Snapshot=JSON.parse(evaluate('JSON.stringify(frozenV1528Strength1Snapshot())'));
 const historicalV1523Pushups=historicalV1523Strength1Snapshot.exercises.find(exercise=>exercise.id==='handReleasePushups');
 Object.assign(historicalV1523Pushups,{
  prescription:'Set 1: 2:00 test-standard diagnostic; Sets 2–5: 10 reps',
@@ -2729,7 +2912,7 @@ assert.match(nov2V1523Csv,/"Set 1: 2:00 test-standard diagnostic; Sets 2–5: 10
 assert.match(nov2V1523Csv,/"30, 10, 10, 10, 10"/);
 const nov2V1523Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
 assert.equal(nov2V1523Backup.version,11);
-assert.equal(nov2V1523Backup.currentProgram.version,'1.5.28');
+assert.equal(nov2V1523Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(nov2V1523Backup.entries.find(entry=>entry.id===syntheticNov2V1523Diagnostic.id).prescriptionSnapshot,historicalV1523Strength1Snapshot);
 assert.equal(nov2V1523Backup.entries.find(entry=>entry.id===syntheticSnapshotlessNov2V1523.id).prescriptionSnapshot,undefined);
 assert.deepEqual(nov2V1523Backup.entries.find(entry=>entry.id===syntheticSnapshotlessNov2V1523.id).exercises[0].diagnosticRepSets,[{setNumber:1,durationSeconds:120}]);
@@ -2739,7 +2922,7 @@ assert.deepEqual(reloadedNov2V1523.find(entry=>entry.id===syntheticNov2V1523Diag
 assert.equal(reloadedNov2V1523.find(entry=>entry.id===syntheticSnapshotlessNov2V1523.id).prescriptionSnapshot,undefined,'local persistence does not synthesize a historical snapshot');
 assert.deepEqual(reloadedNov2V1523.find(entry=>entry.id===syntheticSnapshotlessNov2V1523.id).exercises[0].prescribedReps,[null,10,10,10,10]);
 
-const historicalV1522Strength2Snapshot=JSON.parse(JSON.stringify(newV1523Strength2Workout.prescriptionSnapshot));
+const historicalV1522Strength2Snapshot=JSON.parse(evaluate('JSON.stringify(frozenV1528Strength2Snapshot())'));
 const historicalV1522LegPressDefinition=historicalV1522Strength2Snapshot.exercises.find(exercise=>exercise.id==='squatOrLegPress');
 Object.assign(historicalV1522LegPressDefinition,{
  prescription:'160 lb on the same confirmed leg-press machine/setup for 3 × 10',
@@ -2835,7 +3018,7 @@ assert.equal(reloadedHistoricalLegPressEntries.find(entry=>entry.id==='synthetic
 assert.equal(reloadedHistoricalLegPressEntries.find(entry=>entry.id==='synthetic-snapshotless-oct28-v1522-strength2').exercises[1].variationId,'otherLegPress');
 
 const syntheticOct26V1521Snapshot=JSON.parse(evaluate(`JSON.stringify((()=>{
- const snapshot=snapshotSession(SESSIONS.strengthUpperAft);
+ const snapshot=frozenV1528Strength1Snapshot();
  Object.assign(snapshot.exercises.find(exercise=>exercise.id==='handReleasePushups'),{
   prescription:'Set 1: 17 continuous reps; Sets 2–5: 10 reps',prescribedReps:[17,10,10,10,10],targetRpe:'Set 1 ≤8; sets 2–5 6–7',
   coachingNotes:'Invented saved v1.5.21 fixed-first-set guidance.'
@@ -2900,7 +3083,7 @@ assert.match(snapshotlessOct26V1521Markdown,/Completed result: Seated lat pulldo
 assert.doesNotMatch(snapshotlessOct26V1521Markdown,/2:00 test-standard diagnostic|Machine lat pulldown: 110 lb/,'snapshotless history export remains bound to saved prescription-facing fields');
 
 const syntheticV1520Strength3Fixture=JSON.parse(evaluate(`JSON.stringify((()=>{
- const prescriptionSnapshot=snapshotSession(SESSIONS.strengthLowerSdc);
+ const prescriptionSnapshot=frozenV1528Strength3Snapshot();
  Object.assign(prescriptionSnapshot,{
   label:'Strength 3 — Lower / Full Body and SDC',
   focus:'Lower and full-body strength followed by one controlled SDC-maintenance round and front-plank work.',
@@ -2947,12 +3130,12 @@ elements.exportFrom.value='2026-10-18';
 elements.exportTo.value='2026-10-18';
 evaluate(`entries=[normalizeEntry(${JSON.stringify(syntheticV1520Strength3Fixture)})]`);
 const v1520Strength3Markdown=evaluate('buildMd()');
-assert.match(v1520Strength3Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current public-app version');
+assert.match(v1520Strength3Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current public-app version');
 assert.match(v1520Strength3Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.20/,'the historical session retains its saved v1.5.20 version');
 assert.match(v1520Strength3Markdown,/Gym conditioning circuit[\s\S]*Planned: Exactly 1 controlled round[\s\S]*Prescription adherence: Met/);
 assert.doesNotMatch(v1520Strength3Markdown,/Hand-release push-ups/,'the v1.5.20 Strength 3 export does not inherit the new support exposure');
 const v1520Strength3Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
-assert.equal(v1520Strength3Backup.currentProgram.version,'1.5.28');
+assert.equal(v1520Strength3Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(v1520Strength3Backup.entries[0].prescriptionSnapshot,syntheticV1520Strength3Fixture.prescriptionSnapshot,'JSON backup preserves the complete v1.5.20 snapshot');
 assert.equal(evaluate(`persistEntries('Before synthetic v1.5.20 history persistence test')`),true);
 const reloadedV1520Strength3=JSON.parse(evaluate('JSON.stringify(loadEntries()[0])'));
@@ -3034,7 +3217,7 @@ assert.equal(reloadedSnapshotlessV1520.prescriptionSnapshot,undefined);
 assert.deepEqual(reloadedSnapshotlessV1520.exercises,normalizedSnapshotlessV1520.exercises,'local persistence preserves snapshotless v1.5.20 circuit fields and results');
 
 const syntheticOct17V1519Strength3Fixture=JSON.parse(evaluate(`JSON.stringify((()=>{
- const prescriptionSnapshot=snapshotSession(SESSIONS.strengthLowerSdc);
+ const prescriptionSnapshot=frozenV1528Strength3Snapshot();
  Object.assign(prescriptionSnapshot,{
   label:'Strength 3 — Lower / Full Body and SDC',
   focus:'Lower and full-body strength followed by the capped two-round SDC circuit and trunk work.',
@@ -3116,14 +3299,14 @@ elements.exportFrom.value='2026-10-17';
 elements.exportTo.value='2026-10-17';
 evaluate(`entries=[normalizeEntry(${JSON.stringify(syntheticOct17V1519Strength3Fixture)})]`);
 const oct17V1519Markdown=evaluate('buildMd()');
-assert.match(oct17V1519Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current public-app version');
+assert.match(oct17V1519Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current public-app version');
 assert.match(oct17V1519Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.19/,'the October 17 session retains its immutable saved version');
 assert.match(oct17V1519Markdown,/Gym conditioning circuit[\s\S]*Planned: Exactly 2 rounds[\s\S]*target RPE 7–8[\s\S]*Prescription adherence: Met/);
 assert.match(oct17V1519Markdown,/Side plank[\s\S]*Planned: 3 × 55 sec each side[\s\S]*Status: Not marked complete[\s\S]*Prescription adherence: Not assessable[\s\S]*Completed result: 3 sets/);
 assert.doesNotMatch(oct17V1519Markdown,/Planned: Exactly 1 controlled round|low-dose maintenance exposure/,'the October 17 export never substitutes v1.5.20 circuit guidance');
 const oct17V1519Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
 assert.equal(oct17V1519Backup.version,11);
-assert.equal(oct17V1519Backup.currentProgram.version,'1.5.28');
+assert.equal(oct17V1519Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(oct17V1519Backup.entries[0].prescriptionSnapshot,syntheticOct17V1519Strength3Fixture.prescriptionSnapshot,'JSON backup preserves the complete October 17 snapshot');
 assert.deepEqual(oct17V1519Backup.entries[0].exercises,syntheticOct17V1519Strength3Fixture.exercises,'JSON backup preserves the October 17 circuit and uncompleted side plank');
 const oct17V1519Csv=evaluate('buildCsv()');
@@ -3205,7 +3388,7 @@ assert.equal(snapshotlessV1516Press.targetLoad,undefined,'logging-option fallbac
 assert.equal(snapshotlessV1516Press.coachingNotes,undefined,'logging-option fallback does not import active coaching notes');
 ['completed','sets','reps','rpe','load','variation'].forEach(field=>assert.equal(snapshotlessV1516Press[field],undefined,`snapshotless definition reconstruction excludes result-only ${field}`));
 const syntheticOct13V1518Strength1Fixture=JSON.parse(evaluate(`JSON.stringify((()=>{
- const prescriptionSnapshot=snapshotSession(SESSIONS.strengthUpperAft);
+ const prescriptionSnapshot=frozenV1528Strength1Snapshot();
  const byId=Object.fromEntries(prescriptionSnapshot.exercises.map(exercise=>[exercise.id,exercise]));
  Object.assign(byId.handReleasePushups,{
   prescription:'Set 1: 15 continuous reps; Sets 2–5: 10 reps',sets:5,prescribedReps:[15,10,10,10,10],targetRpe:'Set 1 ≤8; sets 2–5 6–7',
@@ -3292,7 +3475,7 @@ elements.exportFrom.value='2026-10-13';
 elements.exportTo.value='2026-10-13';
 evaluate(`entries=[normalizeEntry(${JSON.stringify(syntheticOct13V1518Strength1Fixture)})]`);
 const oct13V1518Markdown=evaluate('buildMd()');
-assert.match(oct13V1518Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current public-app version');
+assert.match(oct13V1518Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current public-app version');
 assert.match(oct13V1518Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.18/,'the October 13 session retains its immutable saved version');
 assert.match(oct13V1518Markdown,/Hand-release push-ups[\s\S]*Planned: Set 1: 15 continuous reps; Sets 2–5: 10 reps/);
 assert.match(oct13V1518Markdown,/Lat pulldown[\s\S]*Planned: Next smallest increment above 176 lb[\s\S]*approximately 187 lb/);
@@ -3300,7 +3483,7 @@ assert.match(oct13V1518Markdown,/Cable lateral raise[\s\S]*Planned: Next smalles
 assert.doesNotMatch(oct13V1518Markdown,/Planned: Set 1: 17 continuous reps|Planned: Next smallest increment above 187 lb/,'the October 13 export never substitutes v1.5.19 targets');
 const oct13V1518Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
 assert.equal(oct13V1518Backup.version,11);
-assert.equal(oct13V1518Backup.currentProgram.version,'1.5.28');
+assert.equal(oct13V1518Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(oct13V1518Backup.entries[0].prescriptionSnapshot,syntheticOct13V1518Strength1Fixture.prescriptionSnapshot,'JSON backup preserves the complete October 13 snapshot');
 assert.deepEqual(oct13V1518Backup.entries[0].exercises,syntheticOct13V1518Strength1Fixture.exercises,'JSON backup preserves every invented October 13 result');
 const oct13V1518Csv=evaluate('buildCsv()');
@@ -3366,14 +3549,14 @@ elements.exportFrom.value='2026-10-08';
 elements.exportTo.value='2026-10-08';
 evaluate(`entries=[normalizeEntry(${JSON.stringify(syntheticOct8V1517Strength3Fixture)})]`);
 const oct8V1517Markdown=evaluate('buildMd()');
-assert.match(oct8V1517Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current public-app version');
+assert.match(oct8V1517Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current public-app version');
 assert.match(oct8V1517Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.17/,'the October 8 session retains its immutable saved version');
 assert.match(oct8V1517Markdown,/Side plank[\s\S]*Planned: 3 × 50 sec each side/);
 assert.match(oct8V1517Markdown,/Hammer curl[\s\S]*Planned: 25 lb per hand for 2 × 15/);
 assert.doesNotMatch(oct8V1517Markdown,/Planned: 3 × 55 sec each side|expected 30 lb per hand/,'the October 8 export never substitutes v1.5.18 targets');
 const oct8V1517Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
 assert.equal(oct8V1517Backup.version,11);
-assert.equal(oct8V1517Backup.currentProgram.version,'1.5.28');
+assert.equal(oct8V1517Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(oct8V1517Backup.entries[0].prescriptionSnapshot,syntheticOct8V1517Strength3Fixture.prescriptionSnapshot,'JSON backup preserves the complete October 8 snapshot');
 assert.deepEqual(oct8V1517Backup.entries[0].exercises,syntheticOct8V1517Strength3Fixture.exercises,'JSON backup preserves every invented October 8 result');
 const oct8V1517Csv=evaluate('buildCsv()');
@@ -3439,13 +3622,13 @@ elements.exportFrom.value='2026-10-06';
 elements.exportTo.value='2026-10-06';
 evaluate(`entries=[normalizeEntry(${JSON.stringify(syntheticOct6V1516Strength2Fixture)})]`);
 const oct6V1516Markdown=evaluate('buildMd()');
-assert.match(oct6V1516Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current public-app version');
+assert.match(oct6V1516Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current public-app version');
 assert.match(oct6V1516Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.16/,'the October 6 session retains its immutable saved version');
 assert.match(oct6V1516Markdown,/Trap-bar deadlift[\s\S]*Planned: 195 lb total for 3 × 5/);
 assert.match(oct6V1516Markdown,/Front plank[\s\S]*Planned: 3 × 50 sec/);
 const oct6V1516Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
 assert.equal(oct6V1516Backup.version,11);
-assert.equal(oct6V1516Backup.currentProgram.version,'1.5.28');
+assert.equal(oct6V1516Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(oct6V1516Backup.entries[0].prescriptionSnapshot,syntheticOct6V1516Strength2Fixture.prescriptionSnapshot,'JSON backup preserves the complete October 6 snapshot');
 assert.deepEqual(oct6V1516Backup.entries[0].exercises,syntheticOct6V1516Strength2Fixture.exercises,'JSON backup preserves every invented October 6 result');
 assert.equal(evaluate(`persistEntries('Before synthetic October 6 persistence test')`),true);
@@ -3454,7 +3637,7 @@ assert.deepEqual(reloadedOct6V1516.prescriptionSnapshot,syntheticOct6V1516Streng
 assert.deepEqual(reloadedOct6V1516.exercises,syntheticOct6V1516Strength2Fixture.exercises,'local persistence preserves every invented October 6 result');
 
 const syntheticOct4V1515Strength1Fixture=JSON.parse(evaluate(`JSON.stringify((()=>{
- const prescriptionSnapshot=snapshotSession(SESSIONS.strengthUpperAft);
+ const prescriptionSnapshot=frozenV1528Strength1Snapshot();
  const byId=Object.fromEntries(prescriptionSnapshot.exercises.map(exercise=>[exercise.id,exercise]));
  Object.assign(byId.handReleasePushups,{
   prescription:'5 × 12',sets:5,targetRpe:'6–8',
@@ -3516,14 +3699,14 @@ elements.exportFrom.value='2026-10-04';
 elements.exportTo.value='2026-10-04';
 evaluate(`entries=[normalizeEntry(${JSON.stringify(syntheticOct4V1515Strength1Fixture)})]`);
 const oct4V1515Markdown=evaluate('buildMd()');
-assert.match(oct4V1515Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current public-app version');
+assert.match(oct4V1515Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current public-app version');
 assert.match(oct4V1515Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.15/,'the October 4 session retains its immutable saved version');
 assert.match(oct4V1515Markdown,/Seated dumbbell overhead press[\s\S]*Planned: 25 lb per hand for 3 × 10/);
 assert.match(oct4V1515Markdown,/Machine row[\s\S]*Planned: 110 lb displayed on the same confirmed machine\/setup for 3 × 10/);
 assert.doesNotMatch(oct4V1515Markdown,/Current coach-directed run stage/);
 const oct4V1515Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
 assert.equal(oct4V1515Backup.version,11);
-assert.equal(oct4V1515Backup.currentProgram.version,'1.5.28');
+assert.equal(oct4V1515Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(oct4V1515Backup.entries[0].prescriptionSnapshot,syntheticOct4V1515Strength1Fixture.prescriptionSnapshot,'JSON backup preserves the complete October 4 snapshot');
 assert.deepEqual(oct4V1515Backup.entries[0].exercises,syntheticOct4V1515Strength1Fixture.exercises,'JSON backup preserves every invented October 4 result');
 const oct4V1515Csv=evaluate('buildCsv()');
@@ -3608,7 +3791,7 @@ elements.exportFrom.value='2026-10-01';
 elements.exportTo.value='2026-10-01';
 evaluate(`entries=[normalizeEntry(${JSON.stringify(syntheticOct1V1514Strength3Fixture)})]`);
 const oct1V1514Markdown=evaluate('buildMd()');
-assert.match(oct1V1514Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current public-app version');
+assert.match(oct1V1514Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current public-app version');
 assert.match(oct1V1514Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.14/,'the October 1 session retains its immutable saved version');
 assert.match(oct1V1514Markdown,/Incline dumbbell press[\s\S]*Planned: 35 lb per hand for 3 × 9/);
 assert.match(oct1V1514Markdown,/One-arm dumbbell row[\s\S]*Planned: 50 lb for 3 × 9 each side/);
@@ -3617,7 +3800,7 @@ assert.match(oct1V1514Markdown,/Overhead cable triceps extension[\s\S]*Planned: 
 assert.doesNotMatch(oct1V1514Markdown,/Current coach-directed run stage/);
 const oct1V1514Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
 assert.equal(oct1V1514Backup.version,11);
-assert.equal(oct1V1514Backup.currentProgram.version,'1.5.28');
+assert.equal(oct1V1514Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(oct1V1514Backup.entries[0].prescriptionSnapshot,syntheticOct1V1514Strength3Fixture.prescriptionSnapshot,'JSON backup preserves the complete October 1 snapshot');
 assert.deepEqual(oct1V1514Backup.entries[0].exercises,syntheticOct1V1514Strength3Fixture.exercises,'JSON backup preserves every invented October 1 result');
 const oct1V1514Csv=evaluate('buildCsv()');
@@ -3696,7 +3879,7 @@ elements.exportFrom.value='2026-09-29';
 elements.exportTo.value='2026-09-29';
 evaluate(`entries=[normalizeEntry(${JSON.stringify(syntheticSep29V1513Strength2Fixture)})]`);
 const sep29V1513Markdown=evaluate('buildMd()');
-assert.match(sep29V1513Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current public-app version');
+assert.match(sep29V1513Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current public-app version');
 assert.match(sep29V1513Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.13/,'the September 29 session retains its immutable saved version');
 assert.match(sep29V1513Markdown,/Trap-bar deadlift[\s\S]*Planned: 185 lb total for 3 × 5/);
 assert.match(sep29V1513Markdown,/Seated cable row[\s\S]*Planned: 154 lb displayed on the same cable setup for 3 × 10/);
@@ -3704,7 +3887,7 @@ assert.match(sep29V1513Markdown,/Front plank[\s\S]*Planned: 3 × 45 sec/);
 assert.doesNotMatch(sep29V1513Markdown,/Current coach-directed run stage/);
 const sep29V1513Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
 assert.equal(sep29V1513Backup.version,11);
-assert.equal(sep29V1513Backup.currentProgram.version,'1.5.28');
+assert.equal(sep29V1513Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(sep29V1513Backup.entries[0].prescriptionSnapshot,syntheticSep29V1513Strength2Fixture.prescriptionSnapshot,'JSON backup preserves the complete September 29 snapshot');
 assert.deepEqual(sep29V1513Backup.entries[0].exercises,syntheticSep29V1513Strength2Fixture.exercises,'JSON backup preserves every September 29 result');
 const sep29V1513Csv=evaluate('buildCsv()');
@@ -3719,7 +3902,7 @@ assert.deepEqual(reloadedSep29V1513.exercises,syntheticSep29V1513Strength2Fixtur
 assert.equal(evaluate(`nextWorkoutDay([normalizeEntry(${JSON.stringify(syntheticSep29V1513Strength2Fixture)})])`),'strengthLowerSdc','the saved primary Strength 2 entry still advances to Strength 3');
 
 const syntheticSep27V1512Strength1Fixture=JSON.parse(evaluate(`JSON.stringify((()=>{
- const prescriptionSnapshot=snapshotSession(SESSIONS.strengthUpperAft);
+ const prescriptionSnapshot=frozenV1528Strength1Snapshot();
  const byId=Object.fromEntries(prescriptionSnapshot.exercises.map(exercise=>[exercise.id,exercise]));
  Object.assign(byId.handReleasePushups,{
   prescription:'5 × 11',sets:5,targetRpe:'6–8',
@@ -3778,7 +3961,7 @@ elements.exportFrom.value='2026-09-27';
 elements.exportTo.value='2026-09-27';
 evaluate(`entries=[normalizeEntry(${JSON.stringify(syntheticSep27V1512Strength1Fixture)})]`);
 const sep27V1512Markdown=evaluate('buildMd()');
-assert.match(sep27V1512Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current public-app version');
+assert.match(sep27V1512Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current public-app version');
 assert.match(sep27V1512Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.12/,'the September 27 session retains its immutable saved version');
 assert.match(sep27V1512Markdown,/Hand-release push-ups[\s\S]*Planned: 5 × 11/);
 assert.match(sep27V1512Markdown,/Seated dumbbell overhead press[\s\S]*Planned: 25 lb per hand for 3 × 8–10/);
@@ -3786,7 +3969,7 @@ assert.match(sep27V1512Markdown,/Machine row[\s\S]*Planned: 110 lb displayed on 
 assert.doesNotMatch(sep27V1512Markdown,/Current coach-directed run stage/);
 const sep27V1512Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
 assert.equal(sep27V1512Backup.version,11);
-assert.equal(sep27V1512Backup.currentProgram.version,'1.5.28');
+assert.equal(sep27V1512Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(sep27V1512Backup.entries[0].prescriptionSnapshot,syntheticSep27V1512Strength1Fixture.prescriptionSnapshot,'JSON backup preserves the complete September 27 snapshot');
 assert.deepEqual(sep27V1512Backup.entries[0].exercises,syntheticSep27V1512Strength1Fixture.exercises,'JSON backup preserves every September 27 result');
 const sep27V1512Csv=evaluate('buildCsv()');
@@ -3869,7 +4052,7 @@ elements.exportFrom.value='2026-09-22';
 elements.exportTo.value='2026-09-22';
 evaluate(`entries=[normalizeEntry(${JSON.stringify(syntheticSep22V1511Strength2Fixture)})]`);
 const sep22V1511Markdown=evaluate('buildMd()');
-assert.match(sep22V1511Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current public-app version');
+assert.match(sep22V1511Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current public-app version');
 assert.match(sep22V1511Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.11/,'the September 22 session retains its immutable saved version');
 assert.match(sep22V1511Markdown,/Trap-bar deadlift[\s\S]*Planned: 175 lb total for 3 × 5[\s\S]*Prescription adherence: Modified[\s\S]*Load above target: 185 lb completed vs 175 lb prescribed[\s\S]*185 lb total/);
 assert.match(sep22V1511Markdown,/Leg press[\s\S]*Planned: Next smallest comparable increment above 140 lb[\s\S]*Completed result: Leg press · 160 lb plates total \(80 lb\/side; carriage excluded\)/);
@@ -3877,7 +4060,7 @@ assert.match(sep22V1511Markdown,/Seated cable row[\s\S]*Planned: 132 lb displaye
 assert.doesNotMatch(sep22V1511Markdown,/Current coach-directed run stage/);
 const sep22V1511Backup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
 assert.equal(sep22V1511Backup.version,11);
-assert.equal(sep22V1511Backup.currentProgram.version,'1.5.28');
+assert.equal(sep22V1511Backup.currentProgram.version,'1.5.29');
 assert.deepEqual(sep22V1511Backup.entries[0].prescriptionSnapshot,syntheticSep22V1511Strength2Fixture.prescriptionSnapshot,'JSON backup preserves the complete September 22 snapshot');
 assert.deepEqual(sep22V1511Backup.entries[0].exercises,syntheticSep22V1511Strength2Fixture.exercises,'JSON backup preserves every September 22 result');
 const sep22V1511Csv=evaluate('buildCsv()');
@@ -3892,7 +4075,7 @@ assert.deepEqual(reloadedSep22V1511.prescriptionSnapshot,syntheticSep22V1511Stre
 assert.deepEqual(reloadedSep22V1511.exercises,syntheticSep22V1511Strength2Fixture.exercises,'local persistence preserves every September 22 result');
 
 const syntheticSep18V159Strength1Fixture=JSON.parse(evaluate(`JSON.stringify((()=>{
- const prescriptionSnapshot=snapshotSession(SESSIONS.strengthUpperAft);
+ const prescriptionSnapshot=frozenV1528Strength1Snapshot();
  const historicalPushups=prescriptionSnapshot.exercises.find(exercise=>exercise.id==='handReleasePushups');
  Object.assign(historicalPushups,{
   prescription:'5 × 11',sets:5,targetRpe:'6–8',
@@ -3936,7 +4119,7 @@ elements.exportFrom.value='2026-09-18';
 elements.exportTo.value='2026-09-18';
 evaluate(`entries=[normalizeEntry(${JSON.stringify(syntheticSep18V159Strength1Fixture)})]`);
 const sep18V159Markdown=evaluate('buildMd()');
-assert.match(sep18V159Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current v1.5.28 program');
+assert.match(sep18V159Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current v1.5.29 program');
 assert.doesNotMatch(sep18V159Markdown,/Current coach-directed run stage/,'current-program exports omit an active AFT run-stage line');
 assert.match(sep18V159Markdown,/active run stage 4/,'historical session metadata retains its saved AFT run stage');
 assert.match(sep18V159Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.9/,'the September 18 session retains its saved public-app version');
@@ -4142,7 +4325,7 @@ evaluate(`entries=[{
  ]
 }]`);
 const markdown=evaluate('buildMd()');
-assert.match(markdown,/AFT Foundation Block 1 · version 1\.5\.28/);
+assert.match(markdown,/AFT Foundation Block 1 · version 1\.5\.29/);
 assert.doesNotMatch(markdown,/Current coach-directed run stage/,'current export headers do not advertise an AFT-managed run stage');
 assert.match(markdown,/active run stage 1/,'historical entries keep their saved run-stage metadata');
 assert.match(markdown,/Program: AFT Foundation Block 1 · version 1\.2/,'historical entry version must remain visible');
@@ -4168,7 +4351,7 @@ assert.match(csv,/"14:16"/);
 assert.match(csv,/"Relaxed pace\.\nNo pain\."/);
 const jsonBackup=JSON.parse(evaluate('JSON.stringify(buildJsonBackup())'));
 assert.equal(jsonBackup.version,11);
-assert.equal(jsonBackup.currentProgram.version,'1.5.28');
+assert.equal(jsonBackup.currentProgram.version,'1.5.29');
 assert.equal(jsonBackup.currentProgram.runStage,null,'JSON backup metadata records that the current AFT program has no run stage');
 assert.equal(jsonBackup.entries[0].exercises[0].deviceReportedPace,'14:16');
 
@@ -4176,7 +4359,7 @@ elements.exportFrom.value='2026-09-03';
 elements.exportTo.value='2026-09-03';
 evaluate(`entries=[normalizeEntry(${syntheticSep3V151Day3Fixture})]`);
 const sep3Markdown=evaluate('buildMd()');
-assert.match(sep3Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current public-app version');
+assert.match(sep3Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current public-app version');
 assert.match(sep3Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.1/,'the September 3 session retains its immutable saved version');
 assert.match(sep3Markdown,/Romanian deadlift[\s\S]*Planned: 135 lb total for 2 × 8/,'the September 3 export uses its saved prescription snapshot');
 assert.doesNotMatch(sep3Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.2/,'the unapplied v1.5.2 app version is never synthesized');
@@ -4185,7 +4368,7 @@ elements.exportFrom.value='2026-09-05';
 elements.exportTo.value='2026-09-05';
 evaluate(`entries=[normalizeEntry(${syntheticSep5V153Day4Fixture})]`);
 const sep5Markdown=evaluate('buildMd()');
-assert.match(sep5Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current v1.5.28 program');
+assert.match(sep5Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current v1.5.29 program');
 assert.match(sep5Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.3/,'the September 5 session retains its immutable saved version');
 assert.match(sep5Markdown,/Front plank[\s\S]*Planned: 3 × 45 sec/,'the September 5 export uses its saved plank prescription');
 assert.doesNotMatch(sep5Markdown,/Front plank[\s\S]*Planned: 3 × 50 sec/,'the active plank target does not rewrite September 5 history');
@@ -4233,7 +4416,7 @@ elements.exportFrom.value='2026-09-13';
 elements.exportTo.value='2026-09-13';
 evaluate(`entries=[normalizeEntry(${JSON.stringify(syntheticSep13V156Day2Fixture)})]`);
 const sep13Markdown=evaluate('buildMd()');
-assert.match(sep13Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.28/,'the export header uses the current v1.5.28 program');
+assert.match(sep13Markdown,/\*\*Program:\*\* AFT Foundation Block 1 · version 1\.5\.29/,'the export header uses the current v1.5.29 program');
 assert.match(sep13Markdown,/Program: AFT Foundation Block 1 · version 1\.5\.6/,'the September 13 session retains its saved public-app version');
 assert.match(sep13Markdown,/Hand-release push-ups[\s\S]*Planned: 5 × 10/,'the September 13 push-up target remains frozen');
 assert.match(sep13Markdown,/Lat pulldown[\s\S]*Planned: Next smallest increment above 165 lb[\s\S]*approximately 176 lb/,'the September 13 pulldown target remains frozen');
@@ -4578,17 +4761,17 @@ assert.match(styles,/\.primary,\.secondary,\.danger,\.file-button\{[^}]*min-heig
 assert.match(styles,/button:focus-visible,summary:focus-visible,a:focus-visible\{[^}]*outline:/,'calculator buttons and summaries retain visible keyboard focus');
 assert.match(styles,/\.plate-calculator input,\.plate-adjustments button,\.plate-alternatives button\{border-color:#596768\}/,'plate planner controls retain visible non-text boundaries');
 assert.doesNotMatch(styles,/\.sticky-actions\{position:sticky;bottom:calc\(7px/,'mobile workout actions must remain in page flow');
-assert.match(indexHtml,/styles\.css\?v=77/);
-assert.ok(indexHtml.indexOf('program-config.js?v=77')<indexHtml.indexOf('cloud-config.js?v=77'));
-assert.ok(indexHtml.indexOf('cloud-config.js?v=77')<indexHtml.indexOf('cloud-sync.js?v=77'));
-assert.ok(indexHtml.indexOf('cloud-sync.js?v=77')<indexHtml.indexOf('app.js?v=77'));
+assert.match(indexHtml,/styles\.css\?v=78/);
+assert.ok(indexHtml.indexOf('program-config.js?v=78')<indexHtml.indexOf('cloud-config.js?v=78'));
+assert.ok(indexHtml.indexOf('cloud-config.js?v=78')<indexHtml.indexOf('cloud-sync.js?v=78'));
+assert.ok(indexHtml.indexOf('cloud-sync.js?v=78')<indexHtml.indexOf('app.js?v=78'));
 assert.doesNotMatch(indexHtml,/\?v=76/,'the app shell contains no stale v76 asset query');
-assert.match(serviceWorker,/aft-workout-tracker-v77/);
-assert.match(serviceWorker,/styles\.css\?v=77/);
-assert.match(serviceWorker,/program-config\.js\?v=77/);
-assert.match(serviceWorker,/cloud-config\.js\?v=77/);
-assert.match(serviceWorker,/cloud-sync\.js\?v=77/);
-assert.match(serviceWorker,/app\.js\?v=77/);
+assert.match(serviceWorker,/aft-workout-tracker-v78/);
+assert.match(serviceWorker,/styles\.css\?v=78/);
+assert.match(serviceWorker,/program-config\.js\?v=78/);
+assert.match(serviceWorker,/cloud-config\.js\?v=78/);
+assert.match(serviceWorker,/cloud-sync\.js\?v=78/);
+assert.match(serviceWorker,/app\.js\?v=78/);
 assert.doesNotMatch(serviceWorker,/\?v=76/,'the service worker contains no stale v76 asset query');
 assert.match(indexHtml,/id="sessionRpe"[^>]+step="0\.5"[^>]+inputmode="decimal"/,'session RPE accepts half-point values');
 assert.match(appSource,/addEventListener\('invalid',revealInvalidWorkoutControl,true\)/,'invalid workout values must produce visible feedback');

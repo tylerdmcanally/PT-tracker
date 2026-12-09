@@ -122,6 +122,7 @@ let cloudSyncTimer=null;
 let cloudSyncInFlight=false;
 let cloudSyncPending=false;
 let expandAllExercises=false;
+let exportDatesEdited=false;
 
 const $=id=>document.getElementById(id);
 const clone=value=>JSON.parse(JSON.stringify(value));
@@ -137,7 +138,6 @@ function init(){
  entries=loadEntries();
  persistKnownHistoricalCorrections();
  populateSessionSelect();
- setExportDates();
  bind();
  const draft=loadDraft();
  if(draft?.item){
@@ -212,12 +212,16 @@ function bind(){
  };
  $('deleteAllButton').onclick=deleteAll;
  $('copyMarkdownButton').onclick=copyMd;
- $('downloadMarkdownButton').onclick=()=>download(buildMd(),`aft-training-update-${today()}.md`,'text/markdown');
+ $('downloadMarkdownButton').onclick=()=>download(updatePreview(),`aft-training-update-${today()}.md`,'text/markdown');
  $('downloadJsonButton').onclick=exportJson;
  $('downloadCsvButton').onclick=exportCsv;
  $('importJsonInput').onchange=importJson;
- $('exportFrom').onchange=updatePreview;
- $('exportTo').onchange=updatePreview;
+ const updateExportRange=()=>{
+  exportDatesEdited=true;
+  updatePreview();
+ };
+ $('exportFrom').onchange=updateExportRange;
+ $('exportTo').onchange=updateExportRange;
  $('restoreSnapshotButton').onclick=restoreLatestSnapshot;
  $('protectStorageButton').onclick=requestStorageProtection;
  $('cloudSignInButton').onclick=signInCloudBackup;
@@ -244,6 +248,7 @@ function bind(){
  };
  document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&runTimerState?.running)requestRunTimerWakeLock();
+  if(document.visibilityState==='visible'&&$('exportTab').classList.contains('active'))updatePreview();
   if(document.visibilityState==='hidden'){
    saveDraftNow();
    persistSessionTimer();
@@ -4852,12 +4857,18 @@ function markdownTextBlock(label,value,indent=''){
 }
 
 function updatePreview(){
- $('markdownPreview').value=buildMd();
+ if(!exportDatesEdited){
+  const date=today();
+  $('exportFrom').value=date;
+  $('exportTo').value=date;
+ }
+ const report=buildMd();
+ $('markdownPreview').value=report;
+ return report;
 }
 
 async function copyMd(){
- const textValue=buildMd();
- $('markdownPreview').value=textValue;
+ const textValue=updatePreview();
  try{
   await navigator.clipboard.writeText(textValue);
  }catch{
@@ -5664,13 +5675,6 @@ function readinessLabel(value){
 
 function sleepQualityLabel(value){
  return ({very_poor:'Very poor',poor:'Poor',fair:'Fair',good:'Good',very_good:'Very good'})[value]||String(value||'Not recorded');
-}
-
-function setExportDates(){
- const end=new Date(),start=new Date(end);
- start.setDate(end.getDate()-30);
- $('exportFrom').value=iso(start);
- $('exportTo').value=today();
 }
 
 function download(content,name,type){

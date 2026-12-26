@@ -123,6 +123,7 @@ let cloudSyncInFlight=false;
 let cloudSyncPending=false;
 let expandAllExercises=false;
 let exportDatesEdited=false;
+let reportFormat='summary';
 
 const $=id=>document.getElementById(id);
 const clone=value=>JSON.parse(JSON.stringify(value));
@@ -211,13 +212,29 @@ function bind(){
   location.reload();
  };
  $('deleteAllButton').onclick=deleteAll;
+ document.querySelectorAll('[data-report-format]').forEach(button=>{
+  button.onclick=()=>{
+   reportFormat=button.dataset.reportFormat;
+   updatePreview();
+  };
+ });
+ $('reportSession').onchange=updatePreview;
  $('copyMarkdownButton').onclick=copyMd;
- $('downloadMarkdownButton').onclick=()=>download(updatePreview(),`aft-training-update-${today()}.md`,'text/markdown');
+ $('downloadMarkdownButton').onclick=()=>{
+  const report=updatePreview();
+  if(!report)return;
+  if(reportFormat==='full')download(report,`aft-training-update-${today()}.md`,'text/markdown');
+  else{
+   const workoutDate=reportFormat==='whoop'?entries.find(entry=>entry.id===$('reportSession').value)?.date:'';
+   download(report,`aft-${reportFormat}-${workoutDate||$('exportFrom').value||today()}.txt`,'text/plain');
+  }
+ };
  $('downloadJsonButton').onclick=exportJson;
  $('downloadCsvButton').onclick=exportCsv;
  $('importJsonInput').onchange=importJson;
  const updateExportRange=()=>{
   exportDatesEdited=true;
+  $('reportSession').value='';
   updatePreview();
  };
  $('exportFrom').onchange=updateExportRange;
@@ -4856,26 +4873,229 @@ function markdownTextBlock(label,value,indent=''){
  return `${indent}- ${label}:\n${lines.map(line=>`${indent}  > ${line||' '}`).join('\n')}\n`;
 }
 
+// Short reports read saved results. No prescribed reps, equipment defaults or suggested loads
+// are filled into missing results. WHOOP uses the actual-work fields only.
+function reportExerciseName(planned,result){
+ const variation=result.variation;
+ if(!variation)return planned.name;
+ if(planned.id==='deadlift')return variation==='Trap / hex bar'?'Trap-bar deadlift':`${variation} deadlift`;
+ if(planned.id==='romanianDeadlift')return `Romanian deadlift (${variation})`;
+ if(planned.id==='overheadPress'&&variation==='Seated dumbbell press')return 'Seated dumbbell overhead press';
+ if(variation==='Chest-press machine')return 'Machine chest press';
+ return variation;
+}
+
+function reportSetText(planned,result){
+ const timed=planned.type==='timed';
+ const values=parseSetValues(timed?result.times:result.reps);
+ if(!values.some(Boolean))return '';
+ const formatted=values.map(value=>!value?'?':timed?formatCompletedTime(value,planned):value);
+ const sets=Number(result.sets)||formatted.length;
+ const even=sets===formatted.length&&formatted.every(value=>value===formatted[0]);
+ let work=even?`${sets} × ${formatted[0]}`:`${sets} sets (${formatted.join(', ')}${timed?'':' reps'})`;
+ if(sets!==formatted.length||values.includes(''))work+=' · incomplete log';
+ if(/\beach (leg|side)\b/i.test(planned.prescription||'')&&!/bilateral/i.test(result.variation||'')){
+  work+=/each leg/i.test(planned.prescription)?' per leg':' per side';
+ }
+ return work;
+}
+
+function reportWork(planned,result){
+ const parts=[];
+ if(planned.type==='carry'){
+  if(result.distance||result.carrySeconds)parts.push(...carryResultParts(planned,{...result,rpe:''}));
+  else if(numberOrNull(result.load)!=null)parts.push(compactLoadResult(planned,result));
+ }else if(['weighted','body','timed'].includes(planned.type)){
+  const work=reportSetText(planned,result);
+  let load=compactLoadResult(planned,result);
+  if(load&&/displayed/i.test(result.unit||planned.unit||'')&&load.endsWith(' lb'))load+=' displayed';
+  if(!isPlateOnlyLegPressResult(planned,result)&&['plates','platesPerSide'].includes(result.loadMode)&&numberOrNull(result.barWeight)==null&&numberOrNull(result.load)!=null){
+   load=`${result.load} lb plates ${result.loadMode==='platesPerSide'?'per side':'total'} (bar unknown)`;
+  }
+  if(load)parts.push(load);
+  if(work)parts.push(work);
+ }else if(planned.type==='circuit'){
+  if(result.rounds)parts.push(`${result.rounds} rounds`);
+  if(result.totalTime)parts.push(`elapsed ${result.totalTime}`);
+ }else{
+  if(result.modality)parts.push(result.modality);
+  if(result.minutes)parts.push(`${result.minutes} min`);
+  if(result.distance)parts.push(`${result.distance} ${['interval','run'].includes(planned.type)?'mi':result.outputUnit||''}`.trim());
+  if(result.completedRounds)parts.push(`${result.completedRounds} rounds`);
+  if(result.programmedIntervalTime)parts.push(`intervals ${formatRunDurationValue(result.programmedIntervalTime)}`);
+  if(result.totalTime)parts.push(`elapsed ${formatRunDurationValue(result.totalTime)}`);
+ }
+ if(result.rpe)parts.push(`RPE ${result.rpe}`);
+ return parts;
+}
+
+function reportExercises(entry){
+ const definition=definitionForSavedEntry(entry);
+ return definition.exercises.map((planned,index)=>({
+  planned,result:findSavedExercise(planned,entry.exercises||[],index)
+ }));
+}
+
+function reportException(planned,result){
+ const detail=prescriptionAdherenceDetail(planned,result);
+ if(!['modified','below_target','partial'].includes(detail.value))return '';
+ const reasons=detail.reasons.map(reason=>{
+  if(reason.message)return reason.message;
+  if(['load_above_target','load_below_target'].includes(reason.code)){
+   return `target ${reason.expected} ${reason.plateOnly?'lb plates total':reason.loadUnit||'lb'}`;
+  }
+  if(['reps_below_minimum','reps_above_target'].includes(reason.code)){
+   return `${reason.componentName||'rep'} target ${reason.expected}`;
+  }
+  if(['sets_below_target','sets_above_target'].includes(reason.code))return `target ${reason.expected} sets`;
+  return formatAdherenceReason(reason);
+ });
+ return [ADHERENCE_LABELS[detail.value],...new Set(reasons.filter(Boolean))].join(', ');
+}
+
+function reportComparison(planned,result,prior){
+ // Keep the distinct push-up doses in Strength 1, 2, 3 and skill work separate.
+ if(!result.completed||!['weighted','body','timed','carry'].includes(planned.type))return '';
+ if(!(planned.type==='carry'?result.distance||result.carrySeconds:result.times||result.reps))return '';
+ const variation=exerciseVariationId(result);
+ if(planned.variations&&!result.variationId&&!result.variation)return '';
+ for(const entry of prior){
+  const previous=(entry.exercises||[]).find(item=>item.completed&&exerciseIdentity(item)===canonicalExerciseId(planned.id)
+   &&(!planned.variations||item.variationId||item.variation)
+   &&exerciseVariationId(item)===variation&&item.type===planned.type
+   &&(item.type==='carry'?item.distance||item.carrySeconds:item.times||item.reps));
+  if(!previous)continue;
+  const previousPlan=definitionForSavedEntry(entry).exercises.find(item=>canonicalExerciseId(item.id)===canonicalExerciseId(planned.id));
+  if(!previousPlan)continue;
+  const before=reportWork(previousPlan,previous);
+  const current=reportWork(planned,result);
+  const changed=before.filter(value=>!current.includes(value));
+  const date=shortDateFmt(entry.date);
+  if(!changed.length&&before.length===current.length)return `same as ${date}`;
+  return `prev ${date} · ${(changed.length?changed:before).join(' · ')}`;
+ }
+ return '';
+}
+
+function coachSessionSummary(entry,history){
+ const label=isSkillMicrodoseEntry(entry)?microdoseTemplateName(entry):entry.dayLabel;
+ const meta=[dateFmt(entry.date),label];
+ if(entry.programVersion)meta.push(`v${entry.programVersion}`);
+ const info=[];
+ if(entry.duration)info.push(`${entry.duration} min`);
+ info.push(entry.sessionRpe?`Session RPE ${entry.sessionRpe}/10`:'Session RPE unrecorded');
+ if(numberOrNull(entry.painDuring)!=null)info.push(`Pain ${entry.painDuring}/10`);
+ else if(numberOrNull(entry.painScore)!=null)info.push(`Legacy discomfort ${entry.painScore}/10`);
+ if(entry.painLocation)info.push(entry.painLocation);
+ if(entry.readiness)info.push(`Readiness ${readinessLabel(entry.readiness)}`);
+ if(entry.sleepQuality)info.push(`Sleep ${sleepQualityLabel(entry.sleepQuality)}`);
+ if(numberOrNull(entry.preSoreness)!=null)info.push(`Pre soreness ${entry.preSoreness}/10`);
+ if(numberOrNull(entry.postSoreness)!=null)info.push(`Post soreness ${entry.postSoreness}/10`);
+ const lines=[meta.join(' · '),info.join(' · ')];
+ const prior=history.filter(other=>other.id!==entry.id&&other.dayKey===entry.dayKey&&compareEntries(other,entry)>0
+  &&microdoseTemplateIdentity(other)===microdoseTemplateIdentity(entry));
+ const skipped=[];
+ for(const {planned,result} of reportExercises(entry)){
+  if(!result?.completed&&!hasMeaningfulResultData(result)&&!result?.notes){
+   if(!isOptionalExercise(planned))skipped.push(planned.name);
+   continue;
+  }
+  const parts=reportWork(planned,result);
+  if(!result.completed)parts.push('unconfirmed');
+  else{
+   if(!parts.length)parts.push('completed, details unrecorded');
+   const comparison=reportComparison(planned,result,prior);
+   if(comparison)parts.push(comparison);
+   const exception=reportException(planned,result);
+   if(exception)parts.push(exception);
+  }
+  appendExercisePainSummary(parts,result);
+  if(result.exercisePain?.note)parts.push(result.exercisePain.note);
+  if(result.notes)parts.push(result.notes);
+  lines.push(`- ${reportExerciseName(planned,result)} — ${parts.join(' · ')}`);
+ }
+ if(skipped.length)lines.push(`Unlogged — ${skipped.join(', ')}`);
+ if(entry.notes)lines.push(`Notes — ${entry.notes}`);
+ return lines.join('\n');
+}
+
+function buildCoachSummary(selected){
+ const history=entries.slice().sort(compareEntries);
+ const blocks=selected.map(entry=>coachSessionSummary(entry,history));
+ for(const week of weeklyMetricsForSelection(selected,entries).reverse()){
+  blocks.push(`Week of ${shortDateFmt(week.week)} · ${week.pushups} HRPU${week.volumeMicrodosePushups||week.otherSkillMicrodosePushups?` (${week.primaryPushups} primary, ${week.pushups-week.primaryPushups} skill)`:''} · ${fmtSec(week.plankSeconds)} front plank`);
+ }
+ return blocks.join('\n\n');
+}
+
+function buildWhoopText(entry){
+ const lines=[];
+ for(const {planned,result} of reportExercises(entry)){
+  if(!result?.completed||!['weighted','body','timed','carry'].includes(planned.type))continue;
+  if(planned.type==='carry'){
+   if(!(Number(result.distance)>0||Number(result.carrySeconds)>0))continue;
+  }else{
+   const timed=planned.type==='timed';
+   const values=parseSetValues(timed?result.times:result.reps);
+   if(!values.length||result.sets&&Number(result.sets)!==values.length)continue;
+   if(!values.every(value=>timed?timedResultSeconds(planned,value)>0:Number.isInteger(Number(value))&&Number(value)>0))continue;
+  }
+  lines.push(`${reportExerciseName(planned,result)} — ${reportWork(planned,result).join(' · ')}`);
+ }
+ if(!lines.length)return '';
+ const header=[dateFmt(entry.date),'Strength training'];
+ if(entry.duration)header.push(`${entry.duration} min`);
+ if(entry.sessionRpe)header.push(`Session RPE ${entry.sessionRpe}/10`);
+ return [header.join(' · '),...lines].join('\n');
+}
+
+function whoopPreview(selected){
+ const options=selected.slice().sort(compareEntries).map(entry=>({entry,text:buildWhoopText(entry)})).filter(option=>option.text);
+ const picker=$('reportSession');
+ const id=picker.value;
+ picker.innerHTML=options.map(({entry},index)=>`<option value="${attr(entry.id)}">${index+1}. ${esc(dateFmt(entry.date))} · ${esc(entry.dayLabel)}</option>`).join('');
+ const current=options.find(option=>option.entry.id===id)||options[0];
+ picker.value=current?.entry.id||'';
+ $('reportSessionWrap').classList.toggle('hidden',options.length<2);
+ return current?.text||'';
+}
+
 function updatePreview(){
  if(!exportDatesEdited){
   const date=today();
   $('exportFrom').value=date;
   $('exportTo').value=date;
  }
- const report=buildMd();
- $('markdownPreview').value=report;
+ const full=reportFormat==='full',whoop=reportFormat==='whoop';
+ document.querySelectorAll('[data-report-format]').forEach(button=>{
+  button.setAttribute('aria-pressed',String(button.dataset.reportFormat===reportFormat));
+ });
+ if(!whoop)$('reportSessionWrap').classList.add('hidden');
+ const report=full?buildMd():whoop?whoopPreview(filtered()):buildCoachSummary(filtered());
+ $('reportHint').textContent=full?'All prescriptions, results and notes.':whoop
+  ?'Completed strength sets only. Link to the existing activity in WHOOP.':'Includes notes and pain. Comparisons use the same session and variation.';
+ $('copyMarkdownButton').textContent=full?'Copy full report':whoop?'Copy for WHOOP':'Copy summary';
+ $('downloadMarkdownButton').textContent=full?'Save .md':'Save .txt';
+ $('copyMarkdownButton').disabled=$('downloadMarkdownButton').disabled=!report;
+ $('markdownPreview').value=report||(whoop?'No completed strength sets in this date range.':'No saved workouts in this date range.');
  return report;
 }
 
 async function copyMd(){
  const textValue=updatePreview();
+ if(!textValue)return;
  try{
   await navigator.clipboard.writeText(textValue);
  }catch{
   $('markdownPreview').select();
-  document.execCommand('copy');
+  try{
+   if(!document.execCommand('copy'))throw new Error('Copy unavailable');
+  }catch{
+   toast('Select and copy the preview manually');
+   return;
+  }
  }
- toast('Chat update copied');
+ toast('Report copied');
 }
 
 function buildJsonBackup(){

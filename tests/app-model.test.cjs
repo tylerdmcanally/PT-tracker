@@ -4824,6 +4824,98 @@ try{
 assert.equal(storage.get('aftWorkoutEntries.v1'),nonQuotaPreviousRaw,'a true non-quota failure preserves the prior canonical workout data');
 assert.deepEqual(JSON.parse(storage.get('aftWorkoutSnapshots.v1')),nonQuotaRestorePoints,'a non-quota failure does not discard unrelated restore points');
 
+// Synthetic export-only fixtures. Exercise logs and saved prescriptions must remain unchanged.
+{
+ const saved=(id,date,dayKey,exercises,extra={})=>({
+  id,date,dayKey,dayLabel:dayKey==='strengthUpperAft'?'Strength 1':'Strength 2',
+  programVersion:'1.5.29',sessionType:'primary',exercises,...extra
+ });
+ const lift=(exerciseId,variation,load,reps,extra={})=>({
+  exerciseId,name:variation,type:'weighted',variation,load,reps,unit:'lb',
+  sets:String(reps.split(',').length),completed:true,rpe:'6.5',...extra
+ });
+ const pushups=reps=>({...lift('handReleasePushups','', '',reps),name:'Hand-release push-ups',type:'body'});
+ const first=saved('prior','2099-05-04','strengthUpperAft',[
+  lift('verticalPull','Machine lat pulldown','47','8, 8'),
+  pushups('9, 5, 5'),
+  lift('machineChestPress','Chest-press machine','73','10, 10',{unit:'lb displayed'})
+ ]);
+ const other=saved('other','2099-05-05','strengthUpperAft',[lift('verticalPull','Seated lat pulldown','999','9, 9')]);
+ const middle=saved('mid','2099-05-06','strengthHeavyCarry',[pushups('4, 4')]);
+ const current=saved('selected','2099-05-07','strengthUpperAft',[
+  lift('verticalPull','Machine lat pulldown','51','8, 8'),
+  pushups('9, 5, 5'),
+  lift('machineChestPress','Chest-press machine','73','11, 10',{unit:'lb displayed',notes:'private machine setup',exercisePain:{severity:1,note:'private symptom'}}),
+  lift('overheadPress','Seated dumbbell press','16','6, 6',{unit:'lb per hand'}),
+  lift('lateralRaise','Cable lateral raise','12','7, 7',{unit:'lb per side'}),
+  lift('preacherCurl','EZ-bar preacher curl','23','8',{completed:false,notes:'private unchecked'}),
+  lift('hammerCurl','Dumbbell hammer curl','17','8, , 7'),
+  lift('assistedDip','Assisted chest dip','36','8, 8',{unit:'lb assistance'}),
+  lift('oneArmRow','One-arm dumbbell row','18','8, 8',{prescription:'2 × 8 each side'}),
+  {exerciseId:'plank',name:'Front plank',type:'timed',times:'0:37, 0:37',completed:true},
+  {exerciseId:'loadedCarry',name:'Farmer carry',type:'carry',variation:'Farmer carry',prescription:'two trips',unit:'lb per hand',sets:'2',distance:'32',carrySeconds:'21',load:'26',completed:true},
+  lift('deadlift','Trap / hex bar','17','5, 5',{loadMode:'platesPerSide',barWeight:'40'}),
+  {exerciseId:'unused',name:'Unused slot',type:'weighted',prescription:'500 lb',completed:false}
+ ],{duration:'34',sessionRpe:'7.5',painDuring:0,readiness:'4',notes:'private post-session notes'});
+ const future=saved('future','2099-05-08','strengthUpperAft',[lift('verticalPull','Machine lat pulldown','888','8, 8')]);
+ const sample=[middle,other,first,current,future];
+ const original=evaluate('entries');
+ evaluate(`entries=${JSON.stringify(sample)}; exportDatesEdited=true; reportFormat='summary'`);
+ for(const key of ['copyMarkdownButton','downloadMarkdownButton','reportHint','reportSession'])elements[key]={value:''};
+ elements.reportSessionWrap={classList:classList('hidden')};
+ elements.exportFrom.value=elements.exportTo.value=current.date;
+ const brief=evaluate('updatePreview()');
+ assert.equal(brief,elements.markdownPreview.value);
+ assert.match(brief,/v1\.5\.29/);
+ assert.match(brief,/34 min · Session RPE 7\.5\/10 · Pain 0\/10/);
+ assert.match(brief,/51 lb · 2 × 8 · RPE 6\.5 · prev .*47 lb/);
+ assert.match(brief,/Hand-release push-ups.*same as /,'separate practice doses are not compared');
+ assert.match(brief,/private symptom.*private machine setup/);
+ assert.match(brief,/unconfirmed.*private unchecked/);
+ assert.match(brief,/Unlogged — Unused slot/);
+ assert.match(brief,/private post-session notes/);
+ assert.equal(evaluate(`reportException({type:'weighted',targetLoad:35,adherenceTarget:{kind:'reps',sets:2,minReps:10,maxReps:12},unit:'lb per hand'}, {completed:true,type:'weighted',load:'32',reps:'10, 11',sets:'2'})`),'Modified, target 35 lb per hand');
+ assert.equal(evaluate("reportComparison({id:'handReleasePushups',type:'body'},{completed:true,rpe:5},[entries[2]])"),'');
+ assert.match(brief,/Week of .*46 HRPU/,'weekly practice includes prior sessions in the same week');
+ assert.doesNotMatch(brief,/999|888|500 lb|Coaching request|## Sessions|132 lb/);
+ const whoop=evaluate("reportFormat='whoop';updatePreview()");
+ assert.equal(whoop,elements.markdownPreview.value);
+ assert.match(whoop,/Machine chest press — 73 lb displayed · 2 sets \(11, 10 reps\) · RPE 6\.5/);
+ assert.match(whoop,/16 lb\/hand/);
+ assert.match(whoop,/12 lb\/side/);
+ assert.match(whoop,/36 lb assistance/);
+ assert.match(whoop,/2 × 8 per side/);
+ assert.match(whoop,/Front plank — 2 × 37 sec/);
+ assert.match(whoop,/2 trips × 32 yd.*21 sec\/trip.*26 lb\/hand/);
+ assert.match(whoop,/Trap-bar deadlift — 74 lb total/);
+ assert.doesNotMatch(whoop,/symptom|private|Pain|Readiness|prev |47 lb|Week of|500 lb|unused|curl|132 lb|v1\.5|coach/i);
+ assert.equal(evaluate(`buildWhoopText(${JSON.stringify(saved('empty',current.date,current.dayKey,[pushups(''),pushups('0'),{...pushups('5'),completed:false}]))})`),'');
+ assert.equal(evaluate('buildWhoopText({...entries[3],exercises:[],prescriptionSnapshot:{exercises:[{id:"pushup",prescribedReps:[8,8]}]}})'),'');
+ elements.exportFrom.value=first.date;
+ assert.equal(evaluate('updatePreview()'),whoop,'a range defaults to the latest eligible workout only');
+ assert.equal(elements.reportSessionWrap.classList.contains('hidden'),false);
+ elements.reportSession.value=first.id;
+ const picked=evaluate('updatePreview()');
+ assert.match(picked,/47 lb/);
+ assert.doesNotMatch(picked,/51 lb|Session RPE/);
+ assert.equal(evaluate("reportFormat='full';updatePreview()"),evaluate('buildMd()'));
+ assert.match(elements.markdownPreview.value,/## Coaching request/);
+ assert.equal(elements.exportFrom.value,first.date);
+ assert.equal(elements.reportSessionWrap.classList.contains('hidden'),true);
+ assert.deepEqual(JSON.parse(evaluate('JSON.stringify(entries)')),sample);
+ elements.exportFrom.value=elements.exportTo.value='2099-05-09';
+ assert.equal(evaluate("reportFormat='summary';updatePreview()"),'');
+ assert.equal(elements.copyMarkdownButton.disabled,true);
+ assert.equal(evaluate("reportFormat='whoop';updatePreview()"),'');
+ assert.equal(elements.downloadMarkdownButton.disabled,true);
+ evaluate("reportFormat='summary';exportDatesEdited=false;updatePreview()");
+ assert.equal(elements.exportFrom.value,evaluate('today()'));
+ assert.equal(elements.exportTo.value,evaluate('today()'));
+ context.priorReportEntries=original;
+ evaluate('entries=priorReportEntries');
+ delete context.priorReportEntries;
+}
+
 const indexHtml=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const appSource=fs.readFileSync(path.join(root,'app.js'),'utf8');
 const serviceWorker=fs.readFileSync(path.join(root,'sw.js'),'utf8');
@@ -4849,18 +4941,18 @@ assert.match(styles,/\.primary,\.secondary,\.danger,\.file-button\{[^}]*min-heig
 assert.match(styles,/button:focus-visible,summary:focus-visible,a:focus-visible\{[^}]*outline:/,'calculator buttons and summaries retain visible keyboard focus');
 assert.match(styles,/\.plate-calculator input,\.plate-adjustments button,\.plate-alternatives button\{border-color:#596768\}/,'plate planner controls retain visible non-text boundaries');
 assert.doesNotMatch(styles,/\.sticky-actions\{position:sticky;bottom:calc\(7px/,'mobile workout actions must remain in page flow');
-assert.match(indexHtml,/styles\.css\?v=80/);
-assert.ok(indexHtml.indexOf('program-config.js?v=80')<indexHtml.indexOf('cloud-config.js?v=80'));
-assert.ok(indexHtml.indexOf('cloud-config.js?v=80')<indexHtml.indexOf('cloud-sync.js?v=80'));
-assert.ok(indexHtml.indexOf('cloud-sync.js?v=80')<indexHtml.indexOf('app.js?v=80'));
-assert.doesNotMatch(indexHtml,/\?v=79/,'the app shell contains no stale v79 asset query');
-assert.match(serviceWorker,/aft-workout-tracker-v80/);
-assert.match(serviceWorker,/styles\.css\?v=80/);
-assert.match(serviceWorker,/program-config\.js\?v=80/);
-assert.match(serviceWorker,/cloud-config\.js\?v=80/);
-assert.match(serviceWorker,/cloud-sync\.js\?v=80/);
-assert.match(serviceWorker,/app\.js\?v=80/);
-assert.doesNotMatch(serviceWorker,/\?v=79/,'the service worker contains no stale v79 asset query');
+assert.match(indexHtml,/styles\.css\?v=81/);
+assert.ok(indexHtml.indexOf('program-config.js?v=81')<indexHtml.indexOf('cloud-config.js?v=81'));
+assert.ok(indexHtml.indexOf('cloud-config.js?v=81')<indexHtml.indexOf('cloud-sync.js?v=81'));
+assert.ok(indexHtml.indexOf('cloud-sync.js?v=81')<indexHtml.indexOf('app.js?v=81'));
+assert.doesNotMatch(indexHtml,/\?v=80/,'the app shell contains no stale v80 asset query');
+assert.match(serviceWorker,/aft-workout-tracker-v81/);
+assert.match(serviceWorker,/styles\.css\?v=81/);
+assert.match(serviceWorker,/program-config\.js\?v=81/);
+assert.match(serviceWorker,/cloud-config\.js\?v=81/);
+assert.match(serviceWorker,/cloud-sync\.js\?v=81/);
+assert.match(serviceWorker,/app\.js\?v=81/);
+assert.doesNotMatch(serviceWorker,/\?v=80/,'the service worker contains no stale v80 asset query');
 assert.match(indexHtml,/id="sessionRpe"[^>]+step="0\.5"[^>]+inputmode="decimal"/,'session RPE accepts half-point values');
 assert.match(appSource,/addEventListener\('invalid',revealInvalidWorkoutControl,true\)/,'invalid workout values must produce visible feedback');
 assert.equal((appSource.match(/Component RPE',performance\.rpe,\{min:1,max:10,step:'\.5'\}/g)||[]).length,4,'all circuit component RPE inputs accept half-point values');

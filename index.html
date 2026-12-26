@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=80">
+  <link rel="stylesheet" href="styles.css?v=81">
   <title>AFT Workout Tracker</title>
 </head>
 <body>
@@ -147,17 +147,24 @@
 
     <section id="exportTab" class="tab-panel">
       <section class="card">
-        <p class="eyebrow">COACH REPORT</p>
-        <h2>Generate a clean training report</h2>
+        <p class="eyebrow">EXPORT</p>
+        <h2>Workout report</h2>
+        <div class="report-modes" role="group" aria-label="Report format">
+          <button type="button" data-report-format="summary" aria-pressed="true">Summary</button>
+          <button type="button" data-report-format="whoop" aria-pressed="false">WHOOP</button>
+          <button type="button" data-report-format="full" aria-pressed="false">Full report</button>
+        </div>
         <div class="form-grid">
           <label>From<input id="exportFrom" type="date"></label>
           <label>Through<input id="exportTo" type="date"></label>
         </div>
-        <div class="button-row">
-          <button id="copyMarkdownButton" class="primary" type="button">Copy chat update</button>
-          <button id="downloadMarkdownButton" class="secondary" type="button">Download .md</button>
+        <label id="reportSessionWrap" class="hidden">Workout<select id="reportSession"></select></label>
+        <p class="report-hint" id="reportHint" role="status"></p>
+        <div class="button-row report-actions">
+          <button id="copyMarkdownButton" class="primary" type="button">Copy summary</button>
+          <button id="downloadMarkdownButton" class="secondary" type="button">Save .txt</button>
         </div>
-        <textarea id="markdownPreview" class="export-preview" rows="18" readonly aria-label="Training report preview"></textarea>
+        <textarea id="markdownPreview" class="export-preview" rows="16" readonly aria-label="Training report preview" aria-describedby="reportHint"></textarea>
       </section>
 
       <details class="card utility-details">
@@ -230,9 +237,9 @@
     <button id="reloadUpdateButton" class="primary subtle" type="button">Reload update</button>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="program-config.js?v=80"></script>
-  <script src="cloud-config.js?v=80"></script>
-  <script src="cloud-sync.js?v=80"></script>
-  <script src="app.js?v=80"></script>
+  <script src="program-config.js?v=81"></script>
+  <script src="cloud-config.js?v=81"></script>
+  <script src="cloud-sync.js?v=81"></script>
+  <script src="app.js?v=81"></script>
 </body>
 </html>

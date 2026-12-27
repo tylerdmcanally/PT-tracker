@@ -52,8 +52,22 @@ const activeSessionSnapshot=sessionKey=>{
  };
 };
 
-const freezeV1530Strength1Snapshot=()=>{
+const freezeV1531Strength1Snapshot=()=>{
  const snapshot=activeSessionSnapshot('strengthUpperAft');
+ const pushups=snapshot.exercises.find(exercise=>exercise.id==='handReleasePushups');
+ Object.assign(pushups,{
+  prescription:'Set 1: 20 continuous reps; Sets 2–5: 10 reps',
+  sets:5,
+  prescribedReps:[20,10,10,10,10],
+  targetRpe:'Set 1 ≤8; sets 2–5 6–7',
+  coachingNotes:'Use controlled, test-standard repetitions. Complete set 1 continuously and stop at 20; stop rather than pause in-set, grind, or reach technical failure. Rest 3 minutes after set 1, then 90–120 seconds between sets 2–5. Complete the four exact 10-repetition back-off sets without adding repetitions. Do not repeat the two-minute diagnostic, add a maximal set, or add bonus push-ups. Future first-set progression remains coach-directed after clean responses at no more than RPE 8.'
+ });
+ delete pushups.notesPrompt;
+ return snapshot;
+};
+
+const freezeV1530Strength1Snapshot=()=>{
+ const snapshot=freezeV1531Strength1Snapshot();
  const overheadPress=snapshot.exercises.find(exercise=>exercise.id==='overheadPress');
  const lateralRaise=snapshot.exercises.find(exercise=>exercise.id==='lateralRaise');
  const preacherCurl=snapshot.exercises.find(exercise=>exercise.id==='preacherCurl');
@@ -202,7 +216,7 @@ const syntheticResultsForSnapshot=snapshot=>snapshot.exercises.map(exercise=>({
   reps:exercise.diagnosticRepSets?.length
    ? ['25',...exercise.prescribedReps.slice(1)].join(', ')
    : exercise.prescribedReps.join(', '),
-  rpe:'5'
+  rpe:exercise.notesPrompt?'6':'5'
  }:{}),
  ...(exercise.id==='deadlift'?{variation:'Trap / hex bar',variationId:'trapBar',load:String((Number(exercise.targetLoad??205)-45)/2),loadMode:'platesPerSide',barWeight:'45',reps:'5, 5, 5',rpe:'7'}:{}),
  ...(exercise.id==='verticalPull'?{variation:'Machine lat pulldown',variationId:'machineLatPulldown',load:'110',reps:'8, 9, 10',rpe:'7'}:{}),
@@ -219,7 +233,9 @@ const syntheticResultsForSnapshot=snapshot=>snapshot.exercises.map(exercise=>({
  ...(exercise.id==='assistedDip'?{variation:'Assisted chest dip',variationId:'assistedChestDip',unit:'lb assistance',load:'77',totalLoad:'77',reps:'8, 8',rpe:'6'}:{}),
  ...(exercise.id==='plank'?{times:'55, 55, 55',rpe:'6'}:{}),
  completed:true,
- notes:'Invented full-document persistence result.'
+ notes:exercise.id==='handReleasePushups'&&exercise.notesPrompt
+  ?'20 straight, set 1 RPE 7/10, stopped because prescribed cap.'
+  :'Invented full-document persistence result.'
 }));
 
 const syntheticStrength3V1514Snapshot={
@@ -1001,7 +1017,7 @@ const syntheticStrength1Results=({overheadLoad,overheadReps,rowLoad,rowReps,push
  const dates=['2099-01-01','2099-01-02','2099-01-03'];
  const entries=sessionKeys.map((sessionKey,index)=>{
   const prescriptionSnapshot=activeSessionSnapshot(sessionKey);
-  return workout(`synthetic-v1531-${sessionKey}`,`${dates[index]}T18:00:00.000Z`,{
+  return workout(`synthetic-v1532-${sessionKey}`,`${dates[index]}T18:00:00.000Z`,{
    date:dates[index],
    dayKey:sessionKey,
    dayLabel:prescriptionSnapshot.label,
@@ -1009,28 +1025,28 @@ const syntheticStrength1Results=({overheadLoad,overheadReps,rowLoad,rowReps,push
    advancesPrimaryRotation:true,
    programId:currentProgram.id,
    programName:currentProgram.name,
-   programVersion:'1.5.31',
+   programVersion:'1.5.32',
    programEffectiveDate:'2026-12-27',
    activeRunStage:'',
    targetSessionRpe:prescriptionSnapshot.targetSessionRpe,
    duration:'50',
    sessionRpe:'6',
    painDuring:'0',
-   notes:'Invented v1.5.31 full-document Firebase fixture; all values are synthetic.',
+   notes:'Invented v1.5.32 full-document Firebase fixture; all values are synthetic.',
    prescriptionSnapshot,
    exercises:syntheticResultsForSnapshot(prescriptionSnapshot)
   });
  });
 
  const uploads=model.mergeWorkoutRecords(entries,[],null).uploads;
- assert.equal(uploads.length,3,'Firebase queues one complete v1.5.31 document for every active strength session');
+ assert.equal(uploads.length,3,'Firebase queues one complete v1.5.32 document for every active strength session');
  entries.forEach(entry=>{
-  assert.deepEqual(uploads.find(upload=>upload.entryId===entry.id).payload,entry,`Firebase upload preserves the complete invented ${entry.dayKey} v1.5.31 document`);
+  assert.deepEqual(uploads.find(upload=>upload.entryId===entry.id).payload,entry,`Firebase upload preserves the complete invented ${entry.dayKey} v1.5.32 document`);
  });
  const remote=uploads.map((upload,index)=>({...upload,changedAt:`${dates[index]}T19:00:00.000Z`}));
  const pulled=model.mergeWorkoutRecords([],remote,null).entries;
  entries.forEach(entry=>{
-  assert.deepEqual(pulled.find(candidate=>candidate.id===entry.id),entry,`Firebase round trips preserve the complete invented ${entry.dayKey} v1.5.31 document`);
+  assert.deepEqual(pulled.find(candidate=>candidate.id===entry.id),entry,`Firebase round trips preserve the complete invented ${entry.dayKey} v1.5.32 document`);
  });
 
  const byKey=Object.fromEntries(pulled.map(entry=>[entry.dayKey,entry]));
@@ -1040,23 +1056,32 @@ const syntheticStrength1Results=({overheadLoad,overheadReps,rowLoad,rowReps,push
   strengthLowerSdc:['romanianDeadlift','squatPattern','handReleasePushups','inclinePress','oneArmRow','singleLegStrength','standingCalfRaise','plank','hammerCurl','assistedDip']
  };
  Object.entries(expectedOrders).forEach(([sessionKey,exerciseOrder])=>{
-  assert.deepEqual(byKey[sessionKey].prescriptionSnapshot.exercises.map(exercise=>exercise.id),exerciseOrder,`${sessionKey} preserves its exact active v1.5.31 exercise order through Firebase`);
+  assert.deepEqual(byKey[sessionKey].prescriptionSnapshot.exercises.map(exercise=>exercise.id),exerciseOrder,`${sessionKey} preserves its exact active v1.5.32 exercise order through Firebase`);
   assert.deepEqual(byKey[sessionKey].exercises.map(exercise=>exercise.exerciseId),exerciseOrder,`${sessionKey} preserves its complete invented result order through Firebase`);
  });
 
  const pushupDefinitions=sessionKeys.map(sessionKey=>byKey[sessionKey].prescriptionSnapshot.exercises.find(exercise=>exercise.id==='handReleasePushups'));
  assert.deepEqual(pushupDefinitions[0].prescribedReps,[20,10,10,10,10],'Strength 1 preserves the active exact first set plus four back-offs through Firebase');
  assert.equal(pushupDefinitions[0].diagnosticRepSets,undefined,'the active full document contains no consumed diagnostic marker');
+ assert.equal(pushupDefinitions[0].notesPrompt,'___ straight, set 1 RPE ___/10, stopped because ___','the active Strength 1 notes cue persists only in prescription metadata');
  assert.deepEqual(pushupDefinitions[1].prescribedReps,[8,8,8],'Strength 2 preserves the new exact 3 × 8 target through Firebase');
  assert.deepEqual(pushupDefinitions[2].prescribedReps,[8,8],'Strength 3 preserves the new exact 2 × 8 target through Firebase');
+ assert.equal(pushupDefinitions[1].notesPrompt,undefined,'Strength 2 does not gain the long-set cue through Firebase');
+ assert.equal(pushupDefinitions[2].notesPrompt,undefined,'Strength 3 does not gain the long-set cue through Firebase');
  assert.deepEqual(pushupDefinitions.map(exercise=>exercise.sets),[5,3,2]);
  assert.deepEqual(pushupDefinitions.map(exercise=>exercise.targetRpe),['Set 1 ≤8; sets 2–5 6–7','5–6','5–6']);
  assert.equal(pushupDefinitions.flatMap(exercise=>exercise.prescribedReps).filter(reps=>reps!=null).reduce((sum,reps)=>sum+reps,0),100,'the three round-tripped active snapshots retain exactly 100 prescribed HRPU repetitions');
  sessionKeys.forEach(sessionKey=>{
   const result=byKey[sessionKey].exercises.find(exercise=>exercise.exerciseId==='handReleasePushups');
   assert.equal(result.prescribedReps,undefined,`${sessionKey} keeps exact targets in snapshot metadata without changing the completed-result shape`);
+  assert.equal(result.notesPrompt,undefined,`${sessionKey} does not add notes-cue metadata to the completed-result shape`);
  });
  assert.equal(byKey.strengthUpperAft.exercises.find(exercise=>exercise.exerciseId==='handReleasePushups').reps,'20, 10, 10, 10, 10');
+ const activeStrength1PushupResult=byKey.strengthUpperAft.exercises.find(exercise=>exercise.exerciseId==='handReleasePushups');
+ assert.equal(activeStrength1PushupResult.rpe,'6','Firebase preserves exercise RPE as its own result field');
+ assert.equal(activeStrength1PushupResult.notes,'20 straight, set 1 RPE 7/10, stopped because prescribed cap.','Firebase preserves the cue response in the existing notes field');
+ assert.equal(activeStrength1PushupResult.set1Rpe,undefined);
+ assert.equal(activeStrength1PushupResult.stopReason,undefined);
 
  const activeStrength1=byKey.strengthUpperAft;
  const activeStrength1PulldownDefinition=activeStrength1.prescriptionSnapshot.exercises.find(exercise=>exercise.id==='verticalPull');
@@ -1163,12 +1188,51 @@ const syntheticStrength1Results=({overheadLoad,overheadReps,rowLoad,rowReps,push
  assert.equal(activeStrength3HammerDefinition.prescription,'30 lb per hand with dumbbells for 2 × 12–15');
  assert.equal(activeStrength3HammerDefinition.targetRpe,'Set 1 7–8; set 2 8–9');
  assert.deepEqual(activeStrength3HammerDefinition.adherenceTarget,{kind:'reps',sets:2,minReps:12,maxReps:15});
- assert.equal(activeStrength3.prescriptionSnapshot.exercises.some(exercise=>exercise.id==='gymConditioningCircuit'),false,'the v1.5.31 active Strength 3 cloud document contains no routine circuit definition');
- assert.equal(activeStrength3.prescriptionSnapshot.exercises.some(exercise=>exercise.id==='sidePlank'),false,'the v1.5.31 active Strength 3 cloud document keeps side plank retired');
+ assert.equal(activeStrength3.prescriptionSnapshot.exercises.some(exercise=>exercise.id==='gymConditioningCircuit'),false,'the v1.5.32 active Strength 3 cloud document contains no routine circuit definition');
+ assert.equal(activeStrength3.prescriptionSnapshot.exercises.some(exercise=>exercise.id==='sidePlank'),false,'the v1.5.32 active Strength 3 cloud document keeps side plank retired');
  assert.equal(activeStrength3.exercises.some(exercise=>['gymConditioningCircuit','sidePlank'].includes(exercise.exerciseId)),false,'Firebase does not synthesize retired Strength 3 results');
- assert.equal(currentProgram.version,'1.5.31');
+ assert.equal(currentProgram.version,'1.5.32');
  assert.equal(currentProgram.effectiveDate,'2026-12-27');
  assert.deepEqual(currentProgram.rotation,sessionKeys);
+}
+
+{
+ const prescriptionSnapshot=freezeV1531Strength1Snapshot();
+ const pushupDefinition=prescriptionSnapshot.exercises.find(exercise=>exercise.id==='handReleasePushups');
+ assert.equal(pushupDefinition.notesPrompt,undefined,'the frozen v1.5.31 cloud snapshot has no v1.5.32 notes cue');
+ assert.match(pushupDefinition.coachingNotes,/Use controlled, test-standard repetitions.*Future first-set progression remains coach-directed.*no more than RPE 8/i);
+ assert.doesNotMatch(pushupDefinition.coachingNotes,/Only the coach may change the opener|review steps 22, 24, 26, 28, and 30/i);
+ const pushupResult={
+  exerciseId:'handReleasePushups',name:'Hand-release push-ups',prescription:pushupDefinition.prescription,
+  type:'body',sets:'5',reps:'20, 10, 10, 10, 10',rpe:'6',completed:true,
+  notes:'Invented immutable v1.5.31 opener note.'
+ };
+ const snapshotEntry=workout('synthetic-v1531-strength1-snapshot','2099-02-27T18:00:00.000Z',{
+  date:'2099-02-27',dayKey:'strengthUpperAft',dayLabel:prescriptionSnapshot.label,sessionType:'primary',advancesPrimaryRotation:true,
+  programId:currentProgram.id,programName:currentProgram.name,programVersion:'1.5.31',programEffectiveDate:'2026-12-27',activeRunStage:'',
+  targetSessionRpe:prescriptionSnapshot.targetSessionRpe,duration:'50',sessionRpe:'6',painDuring:'0',
+  notes:'Invented immutable v1.5.31 snapshot-backed cloud fixture.',prescriptionSnapshot,exercises:[pushupResult]
+ });
+ const snapshotlessEntry=JSON.parse(JSON.stringify(snapshotEntry));
+ snapshotlessEntry.id='synthetic-v1531-strength1-snapshotless';
+ snapshotlessEntry.updatedAt='2099-02-27T18:05:00.000Z';
+ snapshotlessEntry.notes='Invented immutable v1.5.31 snapshotless cloud fixture.';
+ delete snapshotlessEntry.prescriptionSnapshot;
+ Object.assign(snapshotlessEntry.exercises[0],{
+  prescribedReps:[20,10,10,10,10],targetRpe:pushupDefinition.targetRpe,coachingNotes:pushupDefinition.coachingNotes
+ });
+ const entries=[snapshotEntry,snapshotlessEntry];
+ const uploads=model.mergeWorkoutRecords(entries,[],null).uploads;
+ assert.equal(uploads.length,2,'Firebase queues both immutable v1.5.31 history paths');
+ const pulled=model.mergeWorkoutRecords([],uploads.map((upload,index)=>({...upload,changedAt:`2099-02-27T19:0${index}:00.000Z`})),null).entries;
+ entries.forEach(entry=>assert.deepEqual(pulled.find(candidate=>candidate.id===entry.id),entry,'Firebase preserves the complete immutable v1.5.31 document'));
+ pulled.forEach(entry=>{
+  const result=entry.exercises.find(exercise=>exercise.exerciseId==='handReleasePushups');
+  assert.equal(result.rpe,'6');
+  assert.equal(result.notes,'Invented immutable v1.5.31 opener note.');
+  assert.equal(result.notesPrompt,undefined,'v1.5.31 results never gain the active notes cue');
+ });
+ assert.equal(pulled.find(entry=>entry.prescriptionSnapshot)?.prescriptionSnapshot.exercises.find(exercise=>exercise.id==='handReleasePushups').notesPrompt,undefined,'the v1.5.31 snapshot stays cue-free after cloud round trip');
 }
 
 {
@@ -1194,6 +1258,7 @@ const syntheticStrength1Results=({overheadLoad,overheadReps,rowLoad,rowReps,push
  assert.equal(frozenDefinitions.deadlift.targetRpe,'6–8');
  assert.equal(frozenDefinitions.hammerCurl.prescription,'Next smallest comparable dumbbell increment above 25 lb per hand (expected 30 lb per hand if available) for 2 × 10–12');
  Object.values(frozenDefinitions).forEach(definition=>assert.equal(definition.adherenceTarget,undefined,`${definition.id} immutable v1.5.30 cloud definition has no v1.5.31 cap metadata`));
+ assert.equal(frozenSnapshots.strengthUpperAft.exercises.find(exercise=>exercise.id==='handReleasePushups').notesPrompt,undefined,'v1.5.30 cloud history never inherits the v1.5.32 notes cue');
 
  const snapshotBacked=Object.entries(frozenSnapshots).map(([dayKey,prescriptionSnapshot],index)=>workout(`synthetic-v1530-${dayKey}-snapshot-cloud`,`2099-03-01T1${index}:00:00.000Z`,{
   date:'2099-03-01',dayKey,dayLabel:prescriptionSnapshot.label,sessionType:'primary',advancesPrimaryRotation:true,

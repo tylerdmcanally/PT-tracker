@@ -1386,6 +1386,8 @@ function exerciseCard(definition,index,state,{showPrevious=false,expanded=false}
  const previous=showPrevious?previousResultReference(definition,currentVariation):'';
  const optional=isOptionalExercise(definition);
  const hasExtras=Boolean(String(state.notes||'').trim()||hasExercisePainData(state.exercisePain));
+ const notesPrompt=String(definition.notesPrompt||'').trim();
+ const notesPromptId=notesPrompt?`exercise-notes-prompt-${index}`:'';
  const directive=definition.type==='circuit'?applicableCoachOverlay(definition,renderState):null;
  const resultState={...renderState,type:definition.type,unit:definition.unit||renderState.unit||''};
  const hasResult=Boolean(state.completed||hasMeaningfulResultData(resultState));
@@ -1410,10 +1412,11 @@ function exerciseCard(definition,index,state,{showPrevious=false,expanded=false}
   <div class="today-result-heading"><p class="today-result-label">Today's result</p>${canFillPrescribedResult(definition)?'<button class="secondary subtle fill-prescribed" type="button" data-fill-prescribed>Fill prescribed result</button>':''}</div>
   ${variation}${fields(definition,renderState,setPlan,directive)}
   ${adherenceDetailMarkup(definition,renderState)}
+  ${notesPrompt?`<p class="exercise-notes-prompt" id="${attr(notesPromptId)}"><strong>Log in Exercise notes</strong><span>${esc(notesPrompt)}</span></p>`:''}
   <details class="exercise-extras" ${hasExtras?'open':''}>
    <summary><span>Notes &amp; pain</span><span data-exercise-extra-status>${esc(exerciseExtraSummary(renderState))}</span></summary>
    <div class="exercise-extras-body">
-    <label>Exercise notes<textarea data-field="notes" rows="3" placeholder="Technique, pain, substitutions...">${esc(state.notes)}</textarea></label>
+    <label>Exercise notes<textarea data-field="notes" rows="3" placeholder="${attr(notesPrompt||'Technique, pain, substitutions...')}"${notesPromptId?` aria-describedby="${attr(notesPromptId)}"`:''}>${esc(state.notes)}</textarea></label>
     ${exercisePainFields(renderState)}
    </div>
   </details>

@@ -1,5 +1,5 @@
-const CACHE = "aft-workout-tracker-v84";
-const ASSETS=['./','./index.html','./styles.css?v=84','./program-config.js?v=84','./cloud-config.js?v=84','./cloud-sync.js?v=84','./app.js?v=84','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-512-maskable.png','./icons/apple-touch-icon.png'];
+const CACHE = "aft-workout-tracker-v85";
+const ASSETS=['./','./index.html','./styles.css?v=85','./program-config.js?v=85','./cloud-config.js?v=85','./cloud-sync.js?v=85','./app.js?v=85','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-512-maskable.png','./icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{

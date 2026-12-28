@@ -48,7 +48,7 @@ h1 span{padding-left:12px;border-left:1px solid var(--line);color:var(--muted);f
 h2,h3{line-height:1.25;letter-spacing:-.025em}
 main{max-width:760px;padding:0 16px calc(32px + env(safe-area-inset-bottom))}
 .tabs{top:env(safe-area-inset-top);gap:4px;padding:4px;margin-bottom:16px;border:1px solid var(--line);border-radius:13px;background:rgba(17,21,22,.97);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-.tabs:before{position:absolute;content:'';height:env(safe-area-inset-top);bottom:100%;left:-16px;right:-16px;background:var(--bg)}
+body::before{position:fixed;content:'';top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:19;pointer-events:none}
 .tab{min-height:44px;font-size:.83rem;font-weight:650;border-radius:9px}
 .tab.active{color:var(--army);background:var(--surface2)}
 .card,.workout-summary{margin-bottom:12px;box-shadow:none}

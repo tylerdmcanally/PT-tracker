@@ -52,8 +52,11 @@ const activeSessionSnapshot=sessionKey=>{
  };
 };
 
+const v1532Isolation=require('./v1532-isolation.json');
 const freezeV1531Strength1Snapshot=()=>{
  const snapshot=activeSessionSnapshot('strengthUpperAft');
+ snapshot.exercises=snapshot.exercises.filter(e=>e.id!=='reversePecDeckRearDeltFly')
+  .map(e=>JSON.parse(JSON.stringify(v1532Isolation[e.id]||e)));
  const pushups=snapshot.exercises.find(exercise=>exercise.id==='handReleasePushups');
  Object.assign(pushups,{
   prescription:'Set 1: 20 continuous reps; Sets 2–5: 10 reps',
@@ -104,6 +107,8 @@ const freezeV1530Strength2Snapshot=()=>{
 
 const freezeV1530Strength3Snapshot=()=>{
  const snapshot=activeSessionSnapshot('strengthLowerSdc');
+ snapshot.exercises=snapshot.exercises.filter(e=>e.id!=='reversePecDeckRearDeltFly')
+  .map(e=>JSON.parse(JSON.stringify(v1532Isolation[e.id]||e)));
  const hammerCurl=snapshot.exercises.find(exercise=>exercise.id==='hammerCurl');
  Object.assign(hammerCurl,{
   prescription:'Next smallest comparable dumbbell increment above 25 lb per hand (expected 30 lb per hand if available) for 2 × 10–12',targetRpe:'7–9',
@@ -1017,7 +1022,7 @@ const syntheticStrength1Results=({overheadLoad,overheadReps,rowLoad,rowReps,push
  const dates=['2099-01-01','2099-01-02','2099-01-03'];
  const entries=sessionKeys.map((sessionKey,index)=>{
   const prescriptionSnapshot=activeSessionSnapshot(sessionKey);
-  return workout(`synthetic-v1532-${sessionKey}`,`${dates[index]}T18:00:00.000Z`,{
+  return workout(`synthetic-v1533-${sessionKey}`,`${dates[index]}T18:00:00.000Z`,{
    date:dates[index],
    dayKey:sessionKey,
    dayLabel:prescriptionSnapshot.label,
@@ -1025,38 +1030,38 @@ const syntheticStrength1Results=({overheadLoad,overheadReps,rowLoad,rowReps,push
    advancesPrimaryRotation:true,
    programId:currentProgram.id,
    programName:currentProgram.name,
-   programVersion:'1.5.32',
-   programEffectiveDate:'2026-12-27',
+   programVersion:'1.5.33',
+   programEffectiveDate:'2026-12-30',
    activeRunStage:'',
    targetSessionRpe:prescriptionSnapshot.targetSessionRpe,
    duration:'50',
    sessionRpe:'6',
    painDuring:'0',
-   notes:'Invented v1.5.32 full-document Firebase fixture; all values are synthetic.',
+   notes:'Invented v1.5.33 full-document Firebase fixture; all values are synthetic.',
    prescriptionSnapshot,
    exercises:syntheticResultsForSnapshot(prescriptionSnapshot)
   });
  });
 
  const uploads=model.mergeWorkoutRecords(entries,[],null).uploads;
- assert.equal(uploads.length,3,'Firebase queues one complete v1.5.32 document for every active strength session');
+ assert.equal(uploads.length,3,'Firebase queues one complete v1.5.33 document for every active strength session');
  entries.forEach(entry=>{
-  assert.deepEqual(uploads.find(upload=>upload.entryId===entry.id).payload,entry,`Firebase upload preserves the complete invented ${entry.dayKey} v1.5.32 document`);
+  assert.deepEqual(uploads.find(upload=>upload.entryId===entry.id).payload,entry,`Firebase upload preserves the complete invented ${entry.dayKey} v1.5.33 document`);
  });
  const remote=uploads.map((upload,index)=>({...upload,changedAt:`${dates[index]}T19:00:00.000Z`}));
  const pulled=model.mergeWorkoutRecords([],remote,null).entries;
  entries.forEach(entry=>{
-  assert.deepEqual(pulled.find(candidate=>candidate.id===entry.id),entry,`Firebase round trips preserve the complete invented ${entry.dayKey} v1.5.32 document`);
+  assert.deepEqual(pulled.find(candidate=>candidate.id===entry.id),entry,`Firebase round trips preserve the complete invented ${entry.dayKey} v1.5.33 document`);
  });
 
  const byKey=Object.fromEntries(pulled.map(entry=>[entry.dayKey,entry]));
  const expectedOrders={
-  strengthUpperAft:['handReleasePushups','verticalPull','overheadPress','chestSupportedRow','lateralRaise','machineChestPress','trunkStability','preacherCurl'],
+  strengthUpperAft:['handReleasePushups','verticalPull','overheadPress','chestSupportedRow','lateralRaise','reversePecDeckRearDeltFly','machineChestPress','trunkStability','preacherCurl'],
   strengthHeavyCarry:['deadlift','handReleasePushups','squatOrLegPress','seatedLegCurl','horizontalPress','seatedRow','loadedCarry','plank'],
   strengthLowerSdc:['romanianDeadlift','squatPattern','handReleasePushups','inclinePress','oneArmRow','singleLegStrength','standingCalfRaise','plank','hammerCurl','assistedDip']
  };
  Object.entries(expectedOrders).forEach(([sessionKey,exerciseOrder])=>{
-  assert.deepEqual(byKey[sessionKey].prescriptionSnapshot.exercises.map(exercise=>exercise.id),exerciseOrder,`${sessionKey} preserves its exact active v1.5.32 exercise order through Firebase`);
+  assert.deepEqual(byKey[sessionKey].prescriptionSnapshot.exercises.map(exercise=>exercise.id),exerciseOrder,`${sessionKey} preserves its exact active v1.5.33 exercise order through Firebase`);
   assert.deepEqual(byKey[sessionKey].exercises.map(exercise=>exercise.exerciseId),exerciseOrder,`${sessionKey} preserves its complete invented result order through Firebase`);
  });
 
@@ -1098,11 +1103,11 @@ const syntheticStrength1Results=({overheadLoad,overheadReps,rowLoad,rowReps,push
  assert.deepEqual(activeStrength1PressDefinition.adherenceTarget,{kind:'reps',sets:3,minReps:9,maxReps:9});
  assert.equal(activeStrength1LateralDefinition.targetLoad,44);
  assert.equal(activeStrength1LateralDefinition.targetLoadVariation,'Cable lateral raise');
- assert.equal(activeStrength1LateralDefinition.targetRpe,'Set 1 7–8; set 2 8–9');
- assert.deepEqual(activeStrength1LateralDefinition.adherenceTarget,{kind:'reps',sets:2,minReps:15,maxReps:18});
- assert.equal(activeStrength1PreacherDefinition.prescription,'30 lb total on the same EZ-bar setup, or the next smallest comparable load below 40 lb if 30 lb is unavailable, for 2 × 12–15');
- assert.equal(activeStrength1PreacherDefinition.targetRpe,'Set 1 7–8; set 2 8–9');
- assert.deepEqual(activeStrength1PreacherDefinition.adherenceTarget,{kind:'reps',sets:2,minReps:12,maxReps:15});
+ assert.equal(activeStrength1LateralDefinition.targetRpe,'Sets 1–2 7–8; set 3 8–9');
+ assert.deepEqual(activeStrength1LateralDefinition.adherenceTarget,{kind:'reps',sets:3,minReps:15,maxReps:18});
+ assert.equal(activeStrength1PreacherDefinition.prescription,'30 lb total on the same EZ-bar setup for 3 × 12–15');
+ assert.equal(activeStrength1PreacherDefinition.targetRpe,'Sets 1–2 7–8; set 3 8–9');
+ assert.deepEqual(activeStrength1PreacherDefinition.adherenceTarget,{kind:'reps',sets:3,minReps:12,maxReps:15});
  const activeStrength1MachinePressDefinition=activeStrength1.prescriptionSnapshot.exercises.find(exercise=>exercise.id==='machineChestPress');
  const activeStrength1MachinePressResult=activeStrength1.exercises.find(exercise=>exercise.exerciseId==='machineChestPress');
  assert.equal(activeStrength1MachinePressDefinition.targetLoad,132);
@@ -1185,14 +1190,14 @@ const syntheticStrength1Results=({overheadLoad,overheadReps,rowLoad,rowReps,push
  assert.equal(activeStrength3DipResult.load,'77');
  assert.equal(activeStrength3DipResult.totalLoad,'77');
  const activeStrength3HammerDefinition=activeStrength3.prescriptionSnapshot.exercises.find(exercise=>exercise.id==='hammerCurl');
- assert.equal(activeStrength3HammerDefinition.prescription,'30 lb per hand with dumbbells for 2 × 12–15');
- assert.equal(activeStrength3HammerDefinition.targetRpe,'Set 1 7–8; set 2 8–9');
- assert.deepEqual(activeStrength3HammerDefinition.adherenceTarget,{kind:'reps',sets:2,minReps:12,maxReps:15});
- assert.equal(activeStrength3.prescriptionSnapshot.exercises.some(exercise=>exercise.id==='gymConditioningCircuit'),false,'the v1.5.32 active Strength 3 cloud document contains no routine circuit definition');
- assert.equal(activeStrength3.prescriptionSnapshot.exercises.some(exercise=>exercise.id==='sidePlank'),false,'the v1.5.32 active Strength 3 cloud document keeps side plank retired');
+ assert.equal(activeStrength3HammerDefinition.prescription,'30 lb per hand with dumbbells for 3 × 12–15');
+ assert.equal(activeStrength3HammerDefinition.targetRpe,'Sets 1–2 7–8; set 3 8–9');
+ assert.deepEqual(activeStrength3HammerDefinition.adherenceTarget,{kind:'reps',sets:3,minReps:12,maxReps:15});
+ assert.equal(activeStrength3.prescriptionSnapshot.exercises.some(exercise=>exercise.id==='gymConditioningCircuit'),false,'the v1.5.33 active Strength 3 cloud document contains no routine circuit definition');
+ assert.equal(activeStrength3.prescriptionSnapshot.exercises.some(exercise=>exercise.id==='sidePlank'),false,'the v1.5.33 active Strength 3 cloud document keeps side plank retired');
  assert.equal(activeStrength3.exercises.some(exercise=>['gymConditioningCircuit','sidePlank'].includes(exercise.exerciseId)),false,'Firebase does not synthesize retired Strength 3 results');
- assert.equal(currentProgram.version,'1.5.32');
- assert.equal(currentProgram.effectiveDate,'2026-12-27');
+ assert.equal(currentProgram.version,'1.5.33');
+ assert.equal(currentProgram.effectiveDate,'2026-12-30');
  assert.deepEqual(currentProgram.rotation,sessionKeys);
 }
 

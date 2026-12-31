@@ -1,0 +1,94 @@
+{
+  "lateralRaise": {
+    "id": "lateralRaise",
+    "name": "Cable lateral raise",
+    "prescription": "44 lb displayed per side on the same pain-free cable setup for 2 × 15–18",
+    "type": "weighted",
+    "unit": "lb per side",
+    "sets": 2,
+    "adherenceTarget": {
+      "kind": "reps",
+      "sets": 2,
+      "minReps": 15,
+      "maxReps": 18
+    },
+    "targetLoad": 44,
+    "targetLoadVariation": "Cable lateral raise",
+    "targetRpe": "Set 1 7–8; set 2 8–9",
+    "variations": [
+      "Cable lateral raise",
+      "Cuffed-cable lateral raise",
+      "Machine lateral raise",
+      "Dumbbell lateral raise"
+    ],
+    "defaultVariation": "Cable lateral raise",
+    "variationUnits": {
+      "Cable lateral raise": "lb per side",
+      "Cuffed-cable lateral raise": "lb per side",
+      "Machine lateral raise": "lb total",
+      "Dumbbell lateral raise": "lb per hand"
+    },
+    "coachingNotes": "Use 44 lb displayed per side only on the same pain-free cable setup for two sets of 15–18. Keep at least one clean repetition in reserve, cap each set at 18, and do not swing, shrug, or force repetitions. Stop for shoulder discomfort and do not transfer this load to another setup. Hold this dose for two completed exposures before a later coach-directed review."
+  },
+  "preacherCurl": {
+    "id": "preacherCurl",
+    "name": "Preacher curl",
+    "prescription": "30 lb total on the same EZ-bar setup, or the next smallest comparable load below 40 lb if 30 lb is unavailable, for 2 × 12–15",
+    "type": "weighted",
+    "unit": "lb total",
+    "sets": 2,
+    "adherenceTarget": {
+      "kind": "reps",
+      "sets": 2,
+      "minReps": 12,
+      "maxReps": 15
+    },
+    "targetLoad": 30,
+    "targetLoadVariation": "EZ-bar preacher curl",
+    "targetRpe": "Set 1 7–8; set 2 8–9",
+    "variations": [
+      "Machine preacher curl",
+      "EZ-bar preacher curl",
+      "Dumbbell preacher curl",
+      "Cable preacher curl"
+    ],
+    "defaultVariation": "EZ-bar preacher curl",
+    "variationUnits": {
+      "Machine preacher curl": "lb total",
+      "EZ-bar preacher curl": "lb total",
+      "Dumbbell preacher curl": "lb per hand",
+      "Cable preacher curl": "lb total"
+    },
+    "optional": true,
+    "coachingNotes": "Use 30 lb total on the same EZ-bar setup for two sets of 12–15. If 30 lb is unavailable, use the next smallest comparable load below 40 lb; do not prescribe or jump to 40 lb. Keep at least one clean repetition in reserve, cap each set at 15, and stop for elbow pain or form loss. Other variations are not directly load-comparable. Hold this dose for two completed exposures before a later coach-directed review."
+  },
+  "hammerCurl": {
+    "id": "hammerCurl",
+    "name": "Hammer curl",
+    "prescription": "30 lb per hand with dumbbells for 2 × 12–15",
+    "type": "weighted",
+    "unit": "lb per hand",
+    "sets": 2,
+    "adherenceTarget": {
+      "kind": "reps",
+      "sets": 2,
+      "minReps": 12,
+      "maxReps": 15
+    },
+    "targetLoad": 30,
+    "targetLoadVariation": "Dumbbell hammer curl",
+    "targetRpe": "Set 1 7–8; set 2 8–9",
+    "variations": [
+      "Dumbbell hammer curl",
+      "Rope cable hammer curl"
+    ],
+    "defaultVariation": "Dumbbell hammer curl",
+    "variationUnits": {
+      "Dumbbell hammer curl": "lb per hand",
+      "Rope cable hammer curl": "lb total"
+    },
+    "group": "armSuperset",
+    "optional": true,
+    "coachingNotes": "Use 30 lb per hand only for the dumbbell hammer-curl variation for two sets of 12–15. Keep at least one clean repetition in reserve, cap each set at 15, keep the elbows still, and stop for pain or swinging. Do not convert or transfer this load to the rope-cable variation. Hold this dose for two completed exposures before a later coach-directed review."
+  }
+}
